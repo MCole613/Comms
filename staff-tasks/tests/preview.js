@@ -16,9 +16,7 @@ const demo = 'file://' + path.join(__dirname, '..', 'demo', 'index.html');
     page.on('pageerror', (e) => errors.push(e.message));
     page.on('console', (m) => { if (m.type() === 'error' && !/fonts\.(googleapis|gstatic)/.test(m.text()) && !/ERR_/.test(m.text())) errors.push(m.text()); });
     await page.goto(demo);
-    await page.click('[data-email="admin@church.test"]');
-    await page.waitForSelector('#loginCode', { timeout: 10000 });
-    await page.click('#demoToast button');
+    // Demo mode opens signed in as the admin.
     await page.waitForSelector('body:not(.signed-out) .stat', { timeout: 10000 });
     await page.waitForTimeout(300);
     return page;

@@ -828,7 +828,7 @@ function apiHome() {
     focus: focus.slice(0, 15).map(function (t) { return taskView_(t, d); }),
     waiting: waiting.slice(0, 10).map(function (t) { return taskView_(t, d); }),
     projects: projects.slice(0, 12),
-    activity: visibleActivity_(d, function () { return true; }, 12)
+    activity: visibleActivity_(d, function (a) { return !isTemplate_(d.projById[a.projectId]); }, 12)
   };
 }
 

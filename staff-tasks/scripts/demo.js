@@ -24,7 +24,7 @@ const json = (v) => JSON.stringify(v).replace(/</g, '\\u003c');
 
 const demoBar = `
 <div class="demo-bar" id="demoBar">
-  <div><b>Demo with sample data.</b> Nothing is saved or emailed; reloading starts over. Sign in as:</div>
+  <div><b>Demo mode.</b> Sample church data; nothing is saved or emailed, and reloading starts over. See it as:</div>
   <div class="demo-people">
     <button type="button" data-email="admin@church.test">Michael · admin</button>
     <button type="button" data-email="kara@church.test">Kara · Kids</button>
@@ -37,6 +37,7 @@ const demoBar = `
   .demo-bar { background: #0b1219; color: #fff; font: 13px/1.4 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 8px 16px; position: relative; z-index: 1; }
   .demo-people { display: flex; flex-wrap: wrap; gap: 6px; }
   .demo-people button { background: #243240; color: #fff; border: 1px solid #3d4d5c; border-radius: 14px; padding: 4px 10px; font: 600 12px -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; cursor: pointer; }
+  .demo-people button.on { background: #00b5e2; border-color: #00b5e2; }
   .demo-toast { position: fixed; left: 50%; transform: translateX(-50%); top: 52px; z-index: 200; background: #0b1219; color: #fff; padding: 12px 16px; border-radius: 10px; font: 14px -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; box-shadow: 0 6px 24px rgba(0,0,0,.25); max-width: calc(100% - 32px); }
   .demo-toast button { margin-left: 10px; background: #00b5e2; color: #fff; border: 0; border-radius: 6px; padding: 6px 10px; font-weight: 600; cursor: pointer; }
   .side { height: calc(100vh - 41px); }
@@ -52,6 +53,12 @@ const demoGlue = `
   };
   window.__demoShowCode = function (email, code, text) {
     var t = document.getElementById('demoToast');
+    // A name chip (or opening the demo) signs straight in: no code to copy.
+    if (code && window.__demoAuto === email) {
+      window.__demoAuto = '';
+      setTimeout(function () { var c = document.getElementById('loginCode'); if (c) { c.value = code; c.form.requestSubmit(); } }, 0);
+      return;
+    }
     while (t.firstChild) t.removeChild(t.firstChild);
     t.appendChild(document.createTextNode(text || (code ? 'Demo inbox for ' + email + ': code ' + code : 'No code sent: ' + email + ' is not on the People list.')));
     if (code) {
@@ -65,6 +72,8 @@ const demoGlue = `
   document.addEventListener('click', function (e) {
     var chip = e.target.closest('[data-email]');
     if (chip) {
+      window.__demoAuto = chip.dataset.email;
+      Array.prototype.forEach.call(document.querySelectorAll('[data-email]'), function (x) { x.classList.toggle('on', x === chip); });
       try { localStorage.removeItem('staffTasksToken'); } catch (err) {}
       var out = document.getElementById('signOut');
       if (!document.body.classList.contains('signed-out') && out) out.click();
@@ -81,6 +90,15 @@ const demoGlue = `
     var a = e.target.closest('a[href*="drive.google.com"], a[href*="docs.google.com"], a[href*="canva.com"]');
     if (a) { e.preventDefault(); window.__demoShowCode('', '', 'In the real app this opens the file or folder in Google Drive.'); }
   }, true);
+  // Open the demo already signed in as the admin.
+  window.addEventListener('load', function () {
+    var tries = 0;
+    (function wait() {
+      if (!document.body.classList.contains('signed-out')) return;
+      if (document.getElementById('loginEmail')) { document.querySelector('[data-email]').click(); return; }
+      if (++tries < 50) setTimeout(wait, 100);
+    })();
+  });
 </script>
 <script>${read('scripts/calendar-fake.js')}</script>
 <script>${read('scripts/demo-runtime.js').replace(/<\/script/gi, '<\\/script')}</script>`;
