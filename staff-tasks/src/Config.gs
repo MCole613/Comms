@@ -78,7 +78,7 @@ var DEFAULT_SETTINGS = [
   ['Brand font', 'Inter', 'Google Font for body text.'],
   ['Brand header font', 'Montserrat', 'Google Font for headings.'],
   ['Brand footer text', '', 'Footer line on every email.'],
-  ['Teams', 'Pastoral, Operations, Communications, Worship & Production, Kids, Students, Groups, Care', 'Comma-separated. Used to group people and projects.'],
+  ['Teams', 'Pastoral, Operations, Facilities, Finance & Admin, Communications, Worship & Production, Kids, Students, Young Adults, Groups, Care, Guest Services, Missions & Outreach', 'Comma-separated. Used to group people and projects.'],
   ['Drive folder', '', 'Drive folder link where every project gets its own folder. Setup creates one if left blank.'],
   ['Self sign-up domains', '', 'Anyone with an email at these domains (comma-separated, e.g. calvaryirwin.com) can sign in without being added. Everyone else must be on the People list.'],
   ['Send daily email', 'Yes', 'Each morning, people get their overdue tasks and what is due today and tomorrow (nothing is sent when there is nothing due).'],

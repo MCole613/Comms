@@ -6,7 +6,7 @@
   var S = {
     boot: null, view: 'home', arg: '', prevView: null,
     myView: 'assigned', showDone: false,
-    projFilter: 'Active', projMine: false,
+    projFilter: 'Active', projMine: false, projTeam: '',
     projTab: 'list', groupBy: 'status', projShowDone: false,
     teamFilter: '', openPeople: {},
     calMonth: '', calWho: 'me',
@@ -547,13 +547,15 @@
         el('div', { class: 'seg' }, ['Active', 'On hold', 'Done', 'Archived', 'All'].map(function (f) {
           return el('button', { class: S.projFilter === f ? 'on' : '', text: f, onclick: function () { S.projFilter = f; VIEWS.projects(); } });
         })),
+        S.boot.teams.length ? el('select', { style: { width: 'auto' }, 'aria-label': 'Team', onchange: function (e) { S.projTeam = e.target.value; VIEWS.projects(); } },
+          [el('option', { value: '', text: 'All teams' })].concat(S.boot.teams.map(function (t) { return el('option', { value: t, selected: S.projTeam === t, text: t }); }))) : null,
         el('label', {}, [el('input', { type: 'checkbox', checked: S.projMine, onchange: function (e) { S.projMine = e.target.checked; VIEWS.projects(); } }), 'Only mine']),
         el('button', { class: 'btn primary', text: '＋ New project', onclick: function () { projectModal(); } })
       ]));
-      var shown = list.filter(function (p) { return (S.projFilter === 'All' || p.status === S.projFilter) && (!S.projMine || p.mine); });
+      var shown = list.filter(function (p) { return (S.projFilter === 'All' || p.status === S.projFilter) && (!S.projMine || p.mine) && (!S.projTeam || p.team === S.projTeam); });
       if (!shown.length) {
-        c.appendChild(el('div', { class: 'card' }, [emptyState(list.length ? 'No ' + S.projFilter.toLowerCase() + ' projects' : 'No projects yet',
-          'A project holds related tasks, files and conversations: an event, a series, a building project.')]));
+        c.appendChild(el('div', { class: 'card' }, [emptyState(list.length ? 'No projects match' : 'No projects yet',
+          'A project holds related tasks, files and conversations: an event, a series, a building project, a hiring search, the budget.')]));
         return;
       }
       var grid = el('div', { class: 'proj-grid' });

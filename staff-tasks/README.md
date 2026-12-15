@@ -1,6 +1,6 @@
 # Calvary Staff Tasks
 
-One place for the whole staff's projects and to-dos, so everyone is on the same page and deadlines don't slip. It takes the parts of Monday, Todoist and Google Tasks that work well and leaves out what this team doesn't need.
+One place for all of Calvary's projects and to-dos, across every ministry and department (pastoral, operations, facilities, finance, kids, students, worship, groups, care, communications and the rest), so everyone is on the same page and deadlines don't slip. It takes the parts of Monday, Todoist and Google Tasks that work well and leaves out what this team doesn't need.
 
 It runs as a web app in the church's Google account, like the Communications App. It's free, files live in Google Drive, and emails go out through Gmail.
 
@@ -20,6 +20,7 @@ It runs as a web app in the church's Google account, like the Communications App
 | **Comments** | Discuss a task where the work is. Type `@` to mention someone, and they get an email. |
 | **My tasks** | Everything assigned to you across every project, grouped as Overdue, Today, Tomorrow, Next 7 days, Later and No date. *I assigned* lists what you handed off to others, so you can follow up. |
 | **Home** | Your overdue, today and this-week counts. *Needs attention now* lists your overdue tasks and those due today or tomorrow. *Waiting on others* lists tasks you handed off. Each active project shows its progress, and recent activity is listed. |
+| **Teams** | Every person and project can belong to a team (set the list under Admin → Settings). Filter projects and the Team page by team, so each ministry sees its own work and leadership sees all of it. |
 | **Team** | Each person's overdue, due today, due in the next 7 days, and total open tasks, with a workload bar. You can see who needs a hand, plus project tasks nobody has been assigned. |
 | **Calendar** | A month view of your tasks, everyone's tasks or one person's, with project deadlines flagged. Click a day to add a task due that day. |
 | **Emails** | When someone assigns you a task. When someone comments on your task or @mentions you. When someone finishes a task you created. When you're added to a project. And a **daily email** each weekday morning with your overdue tasks and what's due today and tomorrow (Friday's includes Monday). It isn't sent when nothing is due. Each person can turn emails off under **My settings**. |
