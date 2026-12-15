@@ -165,6 +165,7 @@ function createContext({ userEmail, now, owner = 'admin@example.org', sources })
     __token: () => tokens[currentUser] || (tokens[currentUser] = ctx.createSession_(currentUser)),
     __api: (name, ...args) => ctx.call(ctx.__token(), name, args),
     __cache: cache,
+    __today: () => new FakeDate(),
     __setNow: (d) => { clock = d; },
     __call: (name, ...args) => JSON.parse(JSON.stringify(name.indexOf('api') === 0 && name !== 'apiRequestCode' && name !== 'apiVerifyCode' ? ctx.__api(name, ...args) : ctx[name](...args))),
     __table: (name) => ctx.readTable_(name)

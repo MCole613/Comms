@@ -163,20 +163,6 @@
     '\nreturn { call: call, apiRequestCode: apiRequestCode, apiVerifyCode: apiVerifyCode, setup: setup, createSession_: createSession_ };');
   var server = factory.apply(null, names.map(function (n) { return services[n]; }));
 
-  /* ---- seed the demo the same way the previews do ---- */
-  server.setup();
-  var g = {
-    __drive: { folder: folder },
-    __setUser: function (e) { currentUser = e; },
-    __api: function (name) {
-      var args = Array.prototype.slice.call(arguments, 1);
-      if (!tokens[currentUser]) tokens[currentUser] = server.createSession_(currentUser);
-      return server.call(tokens[currentUser], name, args);
-    }
-  };
-  window.__seedDemo(g);
-  mail.length = 0;
-
   /* ---- google.script.run for the page ---- */
   function lastCodeFor(email) {
     for (var i = mail.length - 1; i >= 0; i--) {
@@ -205,4 +191,21 @@
       return p;
     }
   } };
+
+  /* ---- seed the demo the same way the previews do ---- */
+  server.setup();
+  var g = {
+    __today: function () { return new Date(); },
+    __drive: { folder: folder },
+    __setUser: function (e) { currentUser = e; },
+    __api: function (name) {
+      var args = Array.prototype.slice.call(arguments, 1);
+      if (!tokens[currentUser]) tokens[currentUser] = server.createSession_(currentUser);
+      return server.call(tokens[currentUser], name, args);
+    }
+  };
+  // Sample data is a bonus: if it fails, the app still loads with what was created.
+  try { window.__seedDemo(g); } catch (e) { window.__demoSeedError = e.message; }
+  mail.length = 0;
+
 })();
