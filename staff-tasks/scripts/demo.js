@@ -84,7 +84,8 @@ const demoGlue = `
 </script>
 <script>${read('scripts/demo-runtime.js').replace(/<\/script/gi, '<\\/script')}</script>`;
 
-const out = `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Staff Tasks Demo</title>
+const out = `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Staff Tasks demo</title>
+<meta name="claude:search" content="A working demo of a staff task and project manager with sample data. Sign in as different staff members, add tasks with shortcuts like 'fri p1 @kara', open projects as a list or drag-and-drop board, add subtasks, comments and files, and see team workload and a calendar. Similar to Asana, Monday or Todoist.">
 ${head}
 </head><body class="signed-out">
 ${demoBar}

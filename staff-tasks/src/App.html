@@ -758,8 +758,9 @@
           ])
         ]),
         el('button', { class: 'rm', type: 'button', title: 'Remove from here (stays in Drive)', 'aria-label': 'Remove ' + f.name, text: '×', onclick: function () {
-          if (!confirm('Remove "' + f.name + '" from here? The file itself stays in Google Drive.')) return;
-          api('apiRemoveFile', f.fileId).then(function () { opts.onChange(); }).catch(fail);
+          confirmBox('Remove "' + f.name + '"?', 'It comes off this list. The file itself stays in Google Drive.', 'Remove', function () {
+            return api('apiRemoveFile', f.fileId).then(function () { opts.onChange(); });
+          });
         } })
       ]));
     });
@@ -792,10 +793,12 @@
     }
     input.addEventListener('change', function () { upload(input.files); input.value = ''; });
     function newDoc(kind, label) {
-      var name = prompt('Name for the new ' + label + ':', '');
-      if (name === null) return;
-      toast('Creating ' + label + '…', { ms: 60000 });
-      api('apiCreateDoc', target, kind, name).then(function (r) { toast(label + ' created in Drive', { href: r.url, hrefText: 'Open it' }); onChange(); }).catch(fail);
+      var name = el('input', { type: 'text', placeholder: 'e.g. Volunteer schedule', required: true });
+      modal('New ' + label, [el('div', { class: 'field' }, [el('label', { text: 'Name' }), name,
+        el('div', { class: 'help', text: 'It\'s created in the project\'s Drive folder and attached here.' })])], 'Create', function () {
+        return api('apiCreateDoc', target, kind, name.value).then(function (r) { toast(label + ' created in Drive', { href: r.url, hrefText: 'Open it' }); onChange(); });
+      });
+      setTimeout(function () { name.focus(); }, 30);
     }
     wrap.appendChild(el('div', { class: 'file-actions' }, [
       el('button', { class: 'btn small', type: 'button', text: '⬆ Upload', onclick: function () { input.click(); } }),
@@ -886,7 +889,7 @@
       menu = el('div', { class: 'menu' }, [
         S.boot.appUrl ? el('button', { type: 'button', text: '🔗 Copy link to this task', onclick: function () {
           var link = S.boot.appUrl + '?task=' + t.taskId;
-          (navigator.clipboard ? navigator.clipboard.writeText(link) : Promise.reject()).then(function () { toast('Link copied'); }, function () { prompt('Copy this link:', link); });
+          (navigator.clipboard ? navigator.clipboard.writeText(link) : Promise.reject()).then(function () { toast('Link copied'); }, function () { toast(link, { ms: 15000 }); });
           menu.remove(); menu = null;
         } }) : null,
         el('button', { type: 'button', text: '⧉ Duplicate', onclick: function () {
@@ -896,8 +899,9 @@
         } }),
         d.can.delete ? el('button', { type: 'button', class: 'danger', text: '🗑 Delete task', onclick: function () {
           menu.remove(); menu = null;
-          if (!confirm('Delete "' + t.title + '"' + (t.subtasks ? ' and its ' + t.subtasks + ' subtasks' : '') + '?')) return;
-          api('apiDeleteTask', t.taskId).then(function (r) { toast('Deleted'); if (r.parentId) openTask(r.parentId); else closeDrawer(); refresh(); }).catch(fail);
+          confirmBox('Delete "' + t.title + '"?', t.subtasks ? 'Its ' + t.subtasks + ' subtask' + (t.subtasks > 1 ? 's' : '') + ' will be deleted too.' : 'This can\'t be undone. To keep a record, mark it done instead.', 'Delete', function () {
+            return api('apiDeleteTask', t.taskId).then(function (r) { toast('Deleted'); if (r.parentId) openTask(r.parentId); else closeDrawer(); refresh(); });
+          });
         } }) : null
       ]);
       box.appendChild(menu);
@@ -994,7 +998,7 @@
       cl.appendChild(el('li', { class: 'comment' }, [avatar(c.by), el('div', { class: 'cb' }, [
         el('div', {}, [el('b', { text: c.byName }), el('span', { class: 'small muted', text: ' · ' + stamp(c.at) }),
           c.mine || S.boot.user.isAdmin ? el('button', { class: 'link', style: { 'margin-left': '8px', 'font-weight': '500', color: 'var(--faint)' }, text: 'Delete', onclick: function () {
-            if (confirm('Delete this comment?')) api('apiDeleteComment', c.commentId).then(function (r) { renderDrawer(r); refresh(); }).catch(fail);
+            confirmBox('Delete this comment?', '', 'Delete', function () { return api('apiDeleteComment', c.commentId).then(function (r) { renderDrawer(r); refresh(); }); });
           } }) : null]),
         commentText(c.text)
       ])]));
@@ -1252,6 +1256,14 @@
     var wrap = el('div', { class: 'modal-wrap', onmousedown: function (e) { if (e.target === wrap && !opts.noCancel) closeModal(); } }, [form]);
     $('#layer').appendChild(wrap);
     return form;
+  }
+
+  /** A yes/no question in the page (browser confirm() is blocked in some frames). */
+  function confirmBox(title, text, okText, onOk) {
+    var form = modal(title, [text ? el('p', { class: 'muted', style: { 'margin-top': '-4px' }, text: text }) : null], okText, onOk);
+    var ok = form.querySelector('button[type=submit]');
+    if (/delete|remove/i.test(okText)) { ok.style.background = 'var(--red)'; }
+    setTimeout(function () { ok.focus(); }, 30);
   }
 
   function peoplePicker(selected) {
