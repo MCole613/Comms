@@ -4,6 +4,8 @@ One app for all staff communications. It replaces the Google Form, the Communica
 
 It runs as a web app in the church's Google account. It's free, emails go out through Gmail, and approved requests sync to the shared Master calendar.
 
+> Looking for the staff-wide task and project manager? It's in [`staff-tasks/`](staff-tasks/README.md).
+
 **Signing in:** people enter their email and get a 6-digit code, then stay signed in on that device for 90 days. It works for anyone, with or without a church or Google account. Only people on the Admin → People list can sign in, plus anyone at the domains in *Self sign-up domains* (set to your church domain at setup). Setting someone to Active: No removes their access right away.
 
 ## How a request flows

@@ -1,0 +1,11 @@
+{
+  "name": "staff-tasks",
+  "private": true,
+  "description": "Church staff task and project manager (Google Apps Script web app)",
+  "scripts": {
+    "test": "node scripts/bundle.js && node --test tests/*.test.js",
+    "bundle": "node scripts/bundle.js",
+    "demo": "node scripts/bundle.js && node scripts/demo.js",
+    "preview": "node scripts/bundle.js && node scripts/demo.js && node tests/preview.js ./preview"
+  }
+}
