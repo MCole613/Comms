@@ -119,8 +119,15 @@
   var mail = [];
   var props = {}, cache = {};
   var currentUser = '', tokens = {};
+  // A clock the sample data can wind back, to fill in a few weeks of history.
+  var RealDate = Date, clockOffset = 0;
+  var FakeDate = class extends RealDate {
+    constructor() { if (arguments.length) super(...arguments); else super(RealDate.now() + clockOffset); }
+    static now() { return RealDate.now() + clockOffset; }
+  };
 
   var services = {
+    Date: FakeDate,
     SpreadsheetApp: {
       create: function (title) { var id = file(title, 'application/vnd.google-apps.spreadsheet').getId(); bookN++; books[id] = makeBook(id); return books[id]; },
       openById: function (id) { if (!books[id]) throw new Error('No spreadsheet ' + id); return books[id]; }
@@ -153,6 +160,7 @@
       getRootFolder: function () { return root; },
       Access: { DOMAIN_WITH_LINK: 'DOMAIN_WITH_LINK' }, Permission: { VIEW: 'VIEW' }
     },
+    CalendarApp: makeCalendarApp().api,
     DocumentApp: { create: function (n) { return file(n, 'application/vnd.google-apps.document'); } },
     SlidesApp: { create: function (n) { return file(n, 'application/vnd.google-apps.presentation'); } },
     ScriptApp: {
@@ -204,7 +212,8 @@
   /* ---- seed the demo the same way the previews do ---- */
   server.setup();
   var g = {
-    __today: function () { return new Date(); },
+    __today: function () { return new FakeDate(); },
+    __setNow: function (d) { clockOffset = d.getTime() - RealDate.now(); },
     __drive: { folder: folder },
     __setUser: function (e) { currentUser = e; },
     __api: function (name) {

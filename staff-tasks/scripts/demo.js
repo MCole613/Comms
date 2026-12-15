@@ -82,6 +82,7 @@ const demoGlue = `
     if (a) { e.preventDefault(); window.__demoShowCode('', '', 'In the real app this opens the file or folder in Google Drive.'); }
   }, true);
 </script>
+<script>${read('scripts/calendar-fake.js')}</script>
 <script>${read('scripts/demo-runtime.js').replace(/<\/script/gi, '<\\/script')}</script>`;
 
 const out = `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Staff Tasks demo</title>

@@ -147,7 +147,7 @@ function sendDailyEmail() {
   var open = readTable_(TABLES.TASKS).filter(function (t) {
     var p = projects[t.projectId];
     return t.deleted !== 'Yes' && t.status !== STATUS.DONE && t.dueDate && t.dueDate <= horizon &&
-      (!p || [PROJECT_STATUS.ARCHIVED, PROJECT_STATUS.HOLD].indexOf(p.status) < 0);
+      (!p || ([PROJECT_STATUS.ARCHIVED, PROJECT_STATUS.HOLD].indexOf(p.status) < 0 && !isTemplate_(p)));
   });
   var sent = 0;
   people.forEach(function (person) {

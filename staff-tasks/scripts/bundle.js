@@ -10,7 +10,7 @@ const root = path.join(__dirname, '..');
 const src = path.join(root, 'src');
 const dist = path.join(root, 'dist');
 
-const ORDER = ['Config.gs', 'QuickAdd.gs', 'Data.gs', 'People.gs', 'Auth.gs', 'Work.gs', 'Files.gs', 'Notify.gs', 'Setup.gs', 'Code.gs'];
+const ORDER = ['Config.gs', 'QuickAdd.gs', 'Data.gs', 'People.gs', 'Auth.gs', 'Work.gs', 'Templates.gs', 'Calendar.gs', 'Overview.gs', 'Files.gs', 'Notify.gs', 'Setup.gs', 'Code.gs'];
 
 function build() {
   const all = fs.readdirSync(src).filter(f => f.endsWith('.gs'));

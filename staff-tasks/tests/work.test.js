@@ -281,3 +281,128 @@ test('the daily email', () => {
   g.__setNow(new Date(2026, 11, 19, 7));
   assert.equal(g.sendDailyEmail(), 0);
 });
+
+test('templates: saved apart from real work, then copied with shifted dates', () => {
+  const g = app();
+  const { projectId: tpl } = g.__call('apiSaveProject', { name: 'Easter (template)', dueDate: '2026-04-05', members: [KARA], template: true });
+  g.__mail.length = 0;
+  const lilies = g.__call('apiCreateTask', { projectId: tpl, title: 'Order lilies', assignees: [KARA], dueDate: '2026-03-08', priority: '2' });
+  g.__call('apiCreateTask', { parentId: lilies.taskId, title: 'Get quotes', assignees: [DAN], dueDate: '2026-03-01' });
+  g.__call('apiCreateTask', { projectId: tpl, title: 'Print bulletins', dueDate: '2026-04-02' });
+  assert.equal(g.__mail.length, 0, 'nobody is emailed about template tasks');
+  assert.equal(Object.keys(Object.values(g.__calendar.calendars)[0].events).length, 0, 'templates never reach the calendar');
+
+  // Templates stay off home, My Tasks, the team page and the sidebar.
+  as(g, KARA);
+  assert.equal(g.__call('apiMyTasks', 'assigned').length, 0);
+  const boot = g.__call('apiBootstrap');
+  assert.equal(boot.projects.length, 0);
+  assert.deepEqual(boot.templates.map(t => t.name), ['Easter (template)']);
+  assert.equal(g.__call('apiProject', tpl).project.template, true);
+
+  // Start Easter 2027 (March 28) from it: everything moves 357 days.
+  const r = g.__call('apiCopyProject', tpl, { name: 'Easter 2027', dueDate: '2027-03-28', keepAssignees: true });
+  assert.equal(r.tasks, 3);
+  assert.equal(r.shift, 357);
+  const p = g.__call('apiProject', r.projectId);
+  assert.equal(p.project.template, false);
+  assert.equal(p.project.dueDate, '2027-03-28');
+  const byTitle = Object.fromEntries(p.tasks.map(t => [t.title, t]));
+  assert.equal(byTitle['Order lilies'].dueDate, '2027-02-28');
+  assert.equal(byTitle['Get quotes'].dueDate, '2027-02-21');
+  assert.equal(byTitle['Get quotes'].parentId, byTitle['Order lilies'].taskId, 'subtasks point at the new parent');
+  assert.deepEqual(byTitle['Order lilies'].assignees, [KARA]);
+  assert.equal(byTitle['Order lilies'].status, 'To do');
+  assert.equal(p.project.ownerEmail, KARA, 'whoever starts it owns it');
+
+  // One email each, listing that person's tasks. Kara started it, so she gets none.
+  assert.equal(mailTo(g, KARA).length, 0);
+  assert.equal(mailTo(g, DAN).length, 1);
+  assert.match(mailTo(g, DAN)[0].subject, /Kara Smith started Easter 2027 — you have 1 task/);
+  assert.match(mailTo(g, DAN)[0].htmlBody, /Get quotes/);
+  assert.match(mailTo(g, DAN)[0].htmlBody, /from the Easter \(template\) template/);
+
+  // Without assignees, and saving a real project back as a template.
+  const bare = g.__call('apiCopyProject', r.projectId, { name: 'Easter 2028', dueDate: '2028-04-16' });
+  assert.ok(g.__call('apiProject', bare.projectId).tasks.every(t => !t.assignees.length));
+  const saved = g.__call('apiCopyProject', r.projectId, { name: 'Easter v2', template: true });
+  assert.equal(saved.shift, 0);
+  assert.equal(g.__call('apiProject', saved.projectId).project.template, true);
+});
+
+test('calendar sync: open dated tasks become events with their assignees as guests', () => {
+  const g = app();
+  const cal = Object.values(g.__calendar.calendars)[0];
+  assert.ok(cal, 'setup made the calendar');
+  assert.equal(g.readSettings_()['Task calendar ID'], cal.getId());
+  const events = () => Object.values(cal.events).map(e => e._ev);
+
+  const { projectId } = g.__call('apiSaveProject', { name: 'Christmas Eve', dueDate: '2026-12-24' });
+  const t = g.__call('apiCreateTask', { projectId, title: 'Candles', assignees: [KARA], dueDate: '2026-12-20', priority: '1' });
+  g.__call('apiCreateTask', { projectId, title: 'Someday', assignees: [KARA] });
+  assert.equal(events().length, 1, 'undated tasks stay off');
+  let ev = events()[0];
+  assert.equal(ev.title, '‼ Candles · Christmas Eve');
+  assert.equal(ev.day, '2026-12-20');
+  assert.deepEqual(ev.guests, [KARA]);
+  assert.equal(ev.sendInvites, false);
+  assert.match(ev.description, /Open the task: .*\?task=/);
+
+  g.__call('apiUpdateTask', t.taskId, { dueDate: '2026-12-22', assignees: [DAN], title: 'Buy candles' });
+  ev = events()[0];
+  assert.equal(ev.day, '2026-12-22');
+  assert.deepEqual(ev.guests, [DAN]);
+  assert.equal(ev.title, '‼ Buy candles · Christmas Eve');
+
+  g.__call('apiSetDone', t.taskId, true);
+  assert.equal(events().length, 0, 'done tasks leave the calendar');
+  g.__call('apiSetDone', t.taskId, false);
+  assert.equal(events().length, 1, 'and come back when reopened');
+
+  // A repeating task's event moves with it.
+  const weekly = g.__call('apiCreateTask', { title: 'Staff meeting notes', dueDate: '2026-12-15', repeat: 'Weekly' });
+  g.__call('apiSetDone', weekly.taskId, true);
+  assert.ok(events().some(e => e.title === 'Staff meeting notes' && e.day === '2026-12-22'));
+
+  g.__call('apiDeleteTask', t.taskId);
+  assert.ok(!events().some(e => /candles/.test(e.title)));
+
+  // Turned off: nothing new is added.
+  g.__call('apiSaveSettings', { 'Google Calendar sync': 'No' });
+  g.__call('apiCreateTask', { title: 'Quiet', dueDate: '2026-12-30' });
+  assert.ok(!events().some(e => e.title === 'Quiet'));
+  g.__call('apiSaveSettings', { 'Google Calendar sync': 'Yes' });
+  assert.ok(events().some(e => e.title === 'Quiet'), 'turning it back on catches up');
+});
+
+test('overview: KPIs, at-risk projects, teams, deadlines and weekly throughput', () => {
+  const g = app();
+  const { projectId: soon } = g.__call('apiSaveProject', { name: 'Christmas Eve', dueDate: '2026-12-24', team: 'Worship & Production' });
+  const { projectId: late } = g.__call('apiSaveProject', { name: 'Fall Festival', dueDate: '2026-11-01', team: 'Kids' });
+  const { projectId: fine } = g.__call('apiSaveProject', { name: 'Website', dueDate: '2027-06-01', team: 'Communications' });
+  g.__call('apiSaveProject', { name: 'VBS (template)', team: 'Kids', template: true });
+  g.__call('apiCreateTask', { projectId: soon, title: 'Rehearsal', assignees: [DAN], dueDate: '2026-12-22' });
+  g.__call('apiCreateTask', { projectId: soon, title: 'Slides', assignees: [DAN], dueDate: '2026-12-23' });
+  g.__call('apiCreateTask', { projectId: late, title: 'Thank volunteers', assignees: [KARA], dueDate: '2026-11-05' });
+  const done = g.__call('apiCreateTask', { projectId: fine, title: 'Pick a theme', assignees: [KARA], dueDate: '2027-01-10' });
+  g.__call('apiSetDone', done.taskId, true);
+
+  const o = g.__call('apiOverview');
+  assert.deepEqual(o.kpis, { projects: 3, open: 3, overdue: 1, doneWeek: 1, atRisk: 2, unassigned: 0 });
+  assert.deepEqual(o.atRisk.map(p => p.name), ['Fall Festival', 'Christmas Eve']);
+  assert.deepEqual(o.atRisk[0].reasons, ['Past its due date', '1 overdue task']);
+  assert.deepEqual(o.atRisk[1].reasons, ['Due in 9 days, 0% done']);
+  const kids = o.teams.find(t => t.team === 'Kids');
+  assert.deepEqual(kids, { team: 'Kids', projects: 1, open: 1, overdue: 1, dueWeek: 0, doneWeek: 0, atRisk: 1 });
+  assert.deepEqual(o.teams.map(t => t.team), ['Communications', 'Worship & Production', 'Kids'], 'in the order of the Teams setting');
+  assert.deepEqual(o.deadlines.map(p => p.name), ['Christmas Eve']);
+  assert.equal(o.weeks.length, 8);
+  assert.equal(o.weeks[7].start, '2026-12-14');
+  assert.equal(o.weeks[7].done, 1);
+  assert.deepEqual(o.overdue.map(t => t.title), ['Thank volunteers']);
+
+  // Members-only work stays hidden from people outside it.
+  g.__call('apiSaveProject', { name: 'Staff Reviews', visibility: 'Members only', dueDate: '2026-12-01' });
+  as(g, KARA);
+  assert.ok(!g.__call('apiOverview').atRisk.some(p => p.name === 'Staff Reviews'));
+});

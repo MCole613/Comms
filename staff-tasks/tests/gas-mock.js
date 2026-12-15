@@ -94,8 +94,11 @@ function makeDrive() {
   };
 }
 
+const { makeCalendarApp } = require('../scripts/calendar-fake.js');
+
 function createContext({ userEmail, now, owner = 'admin@example.org', sources }) {
   const drive = makeDrive();
+  const calendar = makeCalendarApp();
   const mail = [];
   const props = {};
   const spreadsheets = {};
@@ -147,6 +150,7 @@ function createContext({ userEmail, now, owner = 'admin@example.org', sources })
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
     MailApp: { sendEmail: (m) => mail.push(m) },
     DriveApp: drive.api,
+    CalendarApp: calendar.api,
     DocumentApp: { create: (name) => { const f = drive.file(name, 'application/vnd.google-apps.document'); return { getId: () => f.id }; } },
     SlidesApp: { create: (name) => { const f = drive.file(name, 'application/vnd.google-apps.presentation'); return { getId: () => f.id }; } },
     ScriptApp: {
@@ -165,7 +169,7 @@ function createContext({ userEmail, now, owner = 'admin@example.org', sources })
     vm.runInContext(fs.readFileSync(f, 'utf8'), ctx, { filename: path.basename(f) });
   }
   Object.assign(ctx, {
-    __drive: drive, __triggers: triggers, __mail: mail, __spreadsheets: spreadsheets,
+    __drive: drive, __calendar: calendar, __triggers: triggers, __mail: mail, __spreadsheets: spreadsheets,
     // Signs this person in (as the email-code flow would) and makes them the caller.
     __setUser: (e) => { currentUser = e; },
     __token: () => tokens[currentUser] || (tokens[currentUser] = ctx.createSession_(currentUser)),
@@ -179,4 +183,4 @@ function createContext({ userEmail, now, owner = 'admin@example.org', sources })
   return ctx;
 }
 
-module.exports = { createContext, makeSpreadsheet };
+module.exports = { createContext, makeSpreadsheet, makeCalendarApp };

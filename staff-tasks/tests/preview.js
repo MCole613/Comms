@@ -44,12 +44,23 @@ const demo = 'file://' + path.join(__dirname, '..', 'demo', 'index.html');
   await page.waitForTimeout(200); await shot(page, '09-new-task');
   await page.keyboard.press('Escape');
   await go(page, 'admin'); await shot(page, '10-admin');
+  await go(page, 'overview'); await page.waitForSelector('.weeks'); await shot(page, '14-overview');
+  await page.screenshot({ path: path.join(out, '14b-overview-full.png'), fullPage: true });
+  await go(page, 'projects'); await page.click('.seg button:has-text("Templates")'); await shot(page, '15-templates');
+  await page.click('.proj-card:has-text("Easter (template)")'); await page.waitForSelector('.tpl-banner'); await shot(page, '16-template-page');
+  await page.click('.tpl-banner .btn'); await page.fill('.modal input[type=date]', '2027-03-28'); await shot(page, '17-use-template');
+  await page.click('.modal button[type=submit]'); await page.waitForSelector('.proj-head:has-text("Easter 2027")'); await page.waitForSelector('.tpl-banner', { state: 'detached' });
+  await shot(page, '18-started-from-template');
+  await page.click('#newProjectSide'); await page.waitForSelector('.tpl-pick'); await shot(page, '19-new-project-templates');
+  await page.keyboard.press('Escape');
 
   const phone = await session({ width: 390, height: 844 }, 2);
   await shot(phone, '11-phone-home');
   await phone.click('#menuBtn'); await shot(phone, '12-phone-menu');
   await phone.click('#nav [data-go="tasks"]'); await phone.waitForSelector('.group-head');
   await phone.click('.task[data-task] .t-title'); await phone.waitForSelector('.drawer .title-input'); await shot(phone, '13-phone-task');
+  await phone.keyboard.press('Escape');
+  await phone.click('#menuBtn'); await phone.click('#nav [data-go="overview"]'); await phone.waitForSelector('.weeks'); await shot(phone, '20-phone-overview');
 
   await browser.close();
   if (errors.length) { console.error('Page errors:\n' + errors.join('\n')); process.exit(1); }

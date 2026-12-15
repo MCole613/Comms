@@ -144,6 +144,7 @@
   /* ---------- chips ---------- */
   function dueChip(t) {
     if (!t.dueDate) return null;
+    if (t.planned) { var pd = parseDate(t.dueDate); return el('span', { class: 'chip', title: 'Planned date in the template: it moves when the template is used' }, [MONTHS[pd.getMonth()].slice(0, 3) + ' ' + pd.getDate()]); }
     var n = daysFrom(t.dueDate);
     var cls = t.done ? '' : n < 0 ? ' overdue' : n === 0 ? ' today' : n <= 2 ? ' soon' : '';
     return el('span', { class: 'chip' + cls, title: longDate(t.dueDate) }, [(t.repeat ? '↻ ' : '') + shortDate(t.dueDate)]);
@@ -544,7 +545,7 @@
   VIEWS.projects = function (isRefresh) {
     loadView(isRefresh, function () { return api('apiProjects'); }, function (c, list) {
       c.appendChild(pageHead('Projects', list.length + ' project' + (list.length === 1 ? '' : 's'), [
-        el('div', { class: 'seg' }, ['Active', 'On hold', 'Done', 'Archived', 'All'].map(function (f) {
+        el('div', { class: 'seg' }, ['Active', 'On hold', 'Done', 'Archived', 'All', 'Templates'].map(function (f) {
           return el('button', { class: S.projFilter === f ? 'on' : '', text: f, onclick: function () { S.projFilter = f; VIEWS.projects(); } });
         })),
         S.boot.teams.length ? el('select', { style: { width: 'auto' }, 'aria-label': 'Team', onchange: function (e) { S.projTeam = e.target.value; VIEWS.projects(); } },
@@ -552,9 +553,15 @@
         el('label', {}, [el('input', { type: 'checkbox', checked: S.projMine, onchange: function (e) { S.projMine = e.target.checked; VIEWS.projects(); } }), 'Only mine']),
         el('button', { class: 'btn primary', text: '＋ New project', onclick: function () { projectModal(); } })
       ]));
-      var shown = list.filter(function (p) { return (S.projFilter === 'All' || p.status === S.projFilter) && (!S.projMine || p.mine) && (!S.projTeam || p.team === S.projTeam); });
+      var wantTemplates = S.projFilter === 'Templates';
+      var shown = list.filter(function (p) {
+        if (p.template !== wantTemplates) return false;
+        return (wantTemplates || S.projFilter === 'All' || p.status === S.projFilter) && (!S.projMine || p.mine) && (!S.projTeam || p.team === S.projTeam);
+      });
       if (!shown.length) {
-        c.appendChild(el('div', { class: 'card' }, [emptyState(list.length ? 'No projects match' : 'No projects yet',
+        c.appendChild(el('div', { class: 'card' }, [wantTemplates
+          ? emptyState('No templates yet', 'A template is a checklist you run again and again: Easter, VBS, Christmas Eve, onboarding a new staff member. Open a finished project and choose “Copy / save as template”, or make a new project and tick “This is a template”.')
+          : emptyState(list.length ? 'No projects match' : 'No projects yet',
           'A project holds related tasks, files and conversations: an event, a series, a building project, a hiring search, the budget.')]));
         return;
       }
@@ -570,7 +577,7 @@
       el('div', { style: { display: 'flex', 'justify-content': 'space-between', gap: '8px', 'align-items': 'flex-start' } }, [
         el('h3', { text: p.name }),
         el('span', {}, [p.visibility === 'Members only' ? el('span', { class: 'chip plain', title: 'Members only', text: '🔒' }) : null,
-          p.status !== 'Active' ? el('span', { class: 'chip', text: p.status }) : null])
+          p.template ? el('span', { class: 'chip status-Waiting', text: 'Template' }) : p.status !== 'Active' ? el('span', { class: 'chip', text: p.status }) : null])
       ]),
       p.description ? el('div', { class: 'desc', text: p.description }) : null,
       el('div', {}, [
@@ -582,7 +589,8 @@
       ]),
       el('div', { class: 'foot' }, [
         avatars(p.members, 5),
-        p.dueDate ? el('span', { class: 'chip' + (p.late ? ' overdue' : ''), text: 'Due ' + shortDate(p.dueDate) }) : el('span', { text: p.ownerName })
+        p.template ? el('span', { class: 'small muted', text: p.total + ' task' + (p.total === 1 ? '' : 's') })
+          : p.dueDate ? el('span', { class: 'chip' + (p.late ? ' overdue' : ''), text: 'Due ' + shortDate(p.dueDate) }) : el('span', { text: p.ownerName })
       ])
     ]);
   }
@@ -603,9 +611,9 @@
         el('div', { style: { 'min-width': '0', flex: '1' } }, [
           el('h1', {}, [el('span', { class: 'swatch', style: { background: p.color } }), p.name]),
           el('div', { class: 'proj-facts' }, [
-            el('span', { class: 'chip' + (p.status === 'Active' ? ' today' : ''), text: p.status }),
+            p.template ? el('span', { class: 'chip status-Waiting', text: 'Template' }) : el('span', { class: 'chip' + (p.status === 'Active' ? ' today' : ''), text: p.status }),
             el('span', {}, ['Owner ', el('b', { text: p.ownerName })]),
-            p.dueDate ? el('span', { class: 'chip' + (p.late ? ' overdue' : ''), text: 'Due ' + longDate(p.dueDate) }) : null,
+            p.dueDate ? el('span', { class: 'chip' + (p.late ? ' overdue' : ''), text: (p.template ? 'Planned for ' : 'Due ') + longDate(p.dueDate) }) : null,
             p.visibility === 'Members only' ? el('span', { text: '🔒 Members only' }) : el('span', { text: '👥 Everyone can see' }),
             p.team ? el('span', { text: p.team }) : null,
             el('span', { style: { display: 'inline-flex', gap: '6px', 'align-items': 'center' } }, [avatars(p.members, 8)])
@@ -613,8 +621,16 @@
           p.description ? el('p', { class: 'proj-desc', text: p.description }) : null
         ]),
         el('div', { class: 'toolbar' }, [folderBtn, p.canEdit ? el('button', { class: 'btn', text: 'Edit', onclick: function () { projectModal(p); } }) : null,
+          p.template ? null : el('button', { class: 'btn', text: '⧉ Copy', title: 'Copy this project, or save it as a template', onclick: function () { copyModal(p); } }),
           el('button', { class: 'btn primary', text: '＋ Task', onclick: function () { addTaskModal({ projectId: p.projectId }); } })])
       ]));
+      if (p.template) {
+        c.appendChild(el('div', { class: 'tpl-banner' }, [
+          el('div', { class: 'grow' }, [el('b', { text: 'This is a template. ' }),
+            'Its tasks stay out of everyone\'s lists, emails and calendars. Use it to start a real project: every task is copied and its date moved to fit your new deadline.']),
+          el('button', { class: 'btn primary', text: 'Use this template', onclick: function () { copyModal(p); } })
+        ]));
+      }
       c.appendChild(el('div', { style: { display: 'flex', gap: '12px', 'align-items': 'center', margin: '0 0 16px', '--pc': p.color } }, [
         el('div', { class: 'progress', style: { flex: '1', 'max-width': '420px' } }, [el('i', { style: { width: pct + '%' } })]),
         el('span', { class: 'small muted', text: pct + '% · ' + p.done + ' of ' + p.total + ' tasks done' + (p.overdue ? ' · ' : '') }),
@@ -1131,6 +1147,98 @@
     });
   };
 
+  /* ================= OVERVIEW ================= */
+  VIEWS.overview = function (isRefresh) {
+    loadView(isRefresh, function () { return api('apiOverview'); }, function (c, d) {
+      c.appendChild(pageHead('Overview', 'Every team\'s active projects, what\'s overdue and what\'s at risk.', [
+        el('button', { class: 'btn', text: 'All projects', onclick: function () { S.projFilter = 'Active'; go('projects'); } })
+      ]));
+      var k = d.kpis;
+      var stats = el('div', { class: 'stats six' });
+      [['projects', 'Active projects', ''], ['atRisk', 'Projects at risk', 'orange'], ['open', 'Open tasks', ''],
+        ['overdue', 'Overdue tasks', 'red'], ['doneWeek', 'Done in the last 7 days', 'green'], ['unassigned', 'Not assigned to anyone', 'orange']].forEach(function (s) {
+        stats.appendChild(el('div', { class: 'card stat static ' + (k[s[0]] ? s[2] : '') }, [el('div', { class: 'n', text: k[s[0]] }), el('div', { class: 'l', text: s[1] })]));
+      });
+      c.appendChild(stats);
+
+      var left = el('div', { class: 'stack' });
+      var right = el('div', { class: 'stack' });
+      c.appendChild(el('div', { class: 'ov-grid' }, [left, right]));
+
+      // At risk
+      var risk = el('div', { class: 'card' }, [el('div', { class: 'card-head' }, [el('h2', { text: 'At risk' }),
+        el('span', { class: 'small muted', text: 'Past due, overdue tasks, or due within 2 weeks and under 75% done' })])]);
+      if (d.atRisk.length) {
+        d.atRisk.forEach(function (p) {
+          risk.appendChild(el('div', { class: 'risk', style: { '--pc': p.color }, onclick: function () { go('project', p.projectId); } }, [
+            el('span', { class: 'bar' }),
+            el('div', { class: 'grow', style: { 'min-width': '0' } }, [
+              el('b', { text: p.name }),
+              el('div', { class: 'small muted', text: [p.team, p.owner, p.dueDate ? 'Due ' + shortDate(p.dueDate) : ''].filter(Boolean).join(' · ') }),
+              el('div', { class: 'why' }, p.reasons.map(function (r) { return el('span', { class: 'chip ' + (/overdue|Past/.test(r) ? 'overdue' : 'soon'), text: r }); }))
+            ]),
+            el('div', { class: 'pct' }, [el('b', { text: p.pct + '%' }), p.done + ' of ' + p.total + ' done'])
+          ]));
+        });
+      } else risk.appendChild(emptyState('Nothing at risk', 'Every active project is on track.'));
+      left.appendChild(risk);
+
+      // By team
+      var tc = el('div', { class: 'card' }, [el('div', { class: 'card-head' }, [el('h2', { text: 'By team' })])]);
+      if (d.teams.length) {
+        var tb = el('tbody');
+        var cell = function (n, red) { return el('td', { class: 'num' + (n ? (red ? ' red' : '') : ' zero'), text: n }); };
+        d.teams.forEach(function (t) {
+          tb.appendChild(el('tr', { class: t.team ? 'click' : '', onclick: t.team ? function () { S.projTeam = t.team; S.projFilter = 'Active'; go('projects'); } : null }, [
+            el('td', {}, [el('b', { text: t.team || 'No team' })]),
+            cell(t.projects), cell(t.atRisk, true), cell(t.open), cell(t.overdue, true), cell(t.dueWeek), cell(t.doneWeek)
+          ]));
+        });
+        tc.appendChild(el('div', { class: 'table-wrap' }, [el('table', { class: 'grid tight' }, [
+          el('thead', {}, [el('tr', {}, ['Team', 'Projects', 'At risk', 'Open', 'Overdue', 'Due next 7d', 'Done last 7d'].map(function (h, i) { return el('th', { class: i ? 'num' : '', text: h }); }))]),
+          tb])]));
+      } else tc.appendChild(emptyState('No active work yet', 'Projects and tasks show here by team.'));
+      left.appendChild(tc);
+
+      // Longest overdue
+      if (d.overdue.length) {
+        var oc = el('div', { class: 'card' }, [el('div', { class: 'card-head' }, [el('h2', { text: 'Longest overdue' }), el('span', { class: 'small muted', text: 'Worth a check-in' })])]);
+        var ul = el('ul', { class: 'tasks' });
+        d.overdue.forEach(function (t) { ul.appendChild(taskRow(t, { showProject: true, showParent: true })); });
+        oc.appendChild(ul);
+        left.appendChild(oc);
+      }
+
+      // Deadlines
+      var dc = el('div', { class: 'card' }, [el('div', { class: 'card-head' }, [el('h2', { text: 'Project deadlines' }), el('span', { class: 'small muted', text: 'Next 30 days' })])]);
+      if (d.deadlines.length) {
+        d.deadlines.forEach(function (p) {
+          var dt = parseDate(p.dueDate);
+          dc.appendChild(el('div', { class: 'dl', style: { '--pc': p.color }, onclick: function () { go('project', p.projectId); } }, [
+            el('div', { class: 'when' }, [MONTHS[dt.getMonth()].slice(0, 3), el('b', { text: dt.getDate() })]),
+            el('div', { class: 'grow' }, [el('b', { text: p.name }),
+              el('div', { class: 'progress', style: { margin: '5px 0 3px' } }, [el('i', { style: { width: p.pct + '%' } })]),
+              el('div', { class: 'small muted', text: p.pct + '% · ' + p.open + ' open' + (p.overdue ? ' · ' + p.overdue + ' overdue' : '') + (p.team ? ' · ' + p.team : '') })])
+          ]));
+        });
+      } else dc.appendChild(emptyState('No deadlines this month', ''));
+      right.appendChild(dc);
+
+      // Throughput
+      var max = Math.max.apply(null, [1].concat(d.weeks.map(function (w) { return w.done; })));
+      var wc = el('div', { class: 'card' }, [el('div', { class: 'card-head' }, [el('h2', { text: 'Tasks finished per week' })])]);
+      wc.appendChild(el('div', { class: 'weeks' }, d.weeks.map(function (w, i) {
+        return el('div', { class: 'wk' + (i === d.weeks.length - 1 ? ' now' : ''), title: w.done + ' finished the week of ' + longDate(w.start) }, [
+          el('span', { text: w.done }), el('i', { style: { height: Math.round(100 * w.done / max) + '%' } })]);
+      })));
+      wc.appendChild(el('div', { class: 'weeks-labels' }, d.weeks.map(function (w, i) {
+        var dt = parseDate(w.start);
+        return el('span', { text: i === d.weeks.length - 1 ? 'This wk' : MONTHS[dt.getMonth()].slice(0, 3) + ' ' + dt.getDate() });
+      })));
+      right.appendChild(wc);
+    });
+  };
+
   /* ================= CALENDAR ================= */
   VIEWS.calendar = function (isRefresh) {
     if (!S.calMonth) S.calMonth = today().slice(0, 7);
@@ -1352,6 +1460,7 @@
     var startD = el('input', { type: 'date', value: p.startDate || '' });
     var dueD = el('input', { type: 'date', value: p.dueDate || '' });
     var team = selectOf([['', '—']].concat(S.boot.teams.map(function (t) { return [t, t]; })), p.team || '');
+    var isTpl = el('input', { type: 'checkbox', checked: !!p.template });
     var color = p.color;
     var sw = el('div', { class: 'swatches' });
     S.boot.colors.forEach(function (c) {
@@ -1360,7 +1469,13 @@
       } });
       sw.appendChild(b);
     });
+    var templates = S.boot.templates || [];
     modal(editing ? 'Edit project' : 'New project', [
+      !editing && templates.length ? el('div', { class: 'field' }, [el('label', { text: 'Start from a template' }),
+        el('div', { class: 'tpl-pick' }, templates.map(function (t) {
+          return el('button', { type: 'button', onclick: function () { copyModal(t); } }, [el('span', { class: 'dot', style: { background: t.color } }), t.name]);
+        })),
+        el('div', { class: 'help', text: 'Or fill in the form below to start from scratch.' })]) : null,
       el('div', { class: 'field' }, [el('label', { text: 'Name' }), name]),
       el('div', { class: 'field' }, [el('label', { text: 'Description' }), desc]),
       el('div', { class: 'field' }, [el('label', { text: 'Members' }), members, el('div', { class: 'help', text: 'Members get an email when they\'re added, and the project shows in their sidebar.' })]),
@@ -1376,11 +1491,13 @@
         el('div', { class: 'field' }, [el('label', { text: 'Status' }), status]),
         el('div', { class: 'field' }, [el('label', { text: 'Team' }), team])
       ]),
-      el('div', { class: 'field' }, [el('label', { text: 'Color' }), sw])
+      el('div', { class: 'field' }, [el('label', { text: 'Color' }), sw]),
+      el('label', { class: 'opt' }, [isTpl, el('span', {}, ['This is a template',
+        el('small', { text: 'Templates are checklists you copy for each new event. Their tasks don\'t show in anyone\'s lists, emails or calendars.' })])])
     ], editing ? 'Save' : 'Create project', function () {
       return api('apiSaveProject', {
         projectId: editing ? p.projectId : '', name: name.value, description: desc.value, ownerEmail: owner.value, members: members.value(),
-        visibility: vis.value, status: status.value, startDate: startD.value, dueDate: dueD.value, team: team.value, color: color
+        visibility: vis.value, status: status.value, startDate: startD.value, dueDate: dueD.value, team: team.value, color: color, template: isTpl.checked
       }).then(function (r) {
         toast(editing ? 'Project saved' : 'Project created');
         refreshBoot();
@@ -1388,6 +1505,54 @@
       });
     }, { wide: true });
     if (!editing) setTimeout(function () { name.focus(); }, 30);
+  }
+
+  /** Start a project from a template, copy a project, or save one as a template. */
+  function copyModal(p) {
+    var fromTpl = !!p.template;
+    var base = String(p.name || '').replace(/\s*[\(\[]?\btemplate\b[\)\]]?\s*/i, ' ').replace(/\s+/g, ' ').trim();
+    var name = el('input', { type: 'text', required: true, value: fromTpl ? base : p.name + ' (copy)', placeholder: 'e.g. Easter 2027' });
+    var due = el('input', { type: 'date', value: '' });
+    var keep = el('input', { type: 'checkbox', checked: true });
+    var asTpl = el('input', { type: 'checkbox', checked: false });
+    var note = el('div', { class: 'shift-note' });
+    function days(a, b) { return Math.round((parseDate(b) - parseDate(a)) / 86400000); }
+    function update() {
+      if (!due.value) {
+        note.textContent = p.dueDate ? 'Leave it blank to keep every task\'s date exactly as it is.' : 'Pick the new deadline and every task date moves with it.';
+        return;
+      }
+      if (!p.dueDate) { note.textContent = 'Task dates move so the last one lands on ' + longDate(due.value) + '.'; return; }
+      var n = days(p.dueDate, due.value);
+      note.textContent = n === 0 ? 'Same deadline, so task dates stay as they are.'
+        : 'Due ' + longDate(p.dueDate) + ' → ' + longDate(due.value) + ': every task moves ' + Math.abs(n) + ' day' + (Math.abs(n) === 1 ? '' : 's') + (n > 0 ? ' later.' : ' earlier.');
+    }
+    var autoName = fromTpl;
+    name.addEventListener('input', function () { autoName = false; });
+    due.addEventListener('input', function () {
+      if (autoName && due.value) name.value = base + ' ' + due.value.slice(0, 4); // "Easter" → "Easter 2027"
+      update();
+    });
+    update();
+    var title = fromTpl ? 'Start “' + p.name + '”' : 'Copy “' + p.name + '”';
+    modal(title, [
+      el('p', { class: 'muted', style: { 'margin-top': '-4px' }, text: 'Every task and subtask is copied as a fresh to-do. Comments, files and history stay with the original.' }),
+      el('div', { class: 'field' }, [el('label', { text: 'New project name' }), name]),
+      el('div', { class: 'field' }, [el('label', { text: 'New due date' }), due]),
+      note,
+      el('label', { class: 'opt', style: { 'margin-top': '14px' } }, [keep, el('span', {}, ['Keep who each task is assigned to',
+        el('small', { text: 'Each person gets one email listing their tasks, and the tasks go on their calendars.' })])]),
+      fromTpl ? null : el('label', { class: 'opt' }, [asTpl, el('span', {}, ['Save it as a template instead',
+        el('small', { text: 'For next year: the copy is kept as a checklist and doesn\'t show in anyone\'s tasks.' })])])
+    ], fromTpl ? 'Create project' : 'Copy project', function () {
+      return api('apiCopyProject', p.projectId, { name: name.value, dueDate: due.value, keepAssignees: keep.checked, template: asTpl.checked }).then(function (r) {
+        toast((asTpl.checked ? 'Template saved' : 'Project created') + ' with ' + r.tasks + ' task' + (r.tasks === 1 ? '' : 's'));
+        refreshBoot();
+        S.projTab = 'list';
+        go('project', r.projectId);
+      });
+    });
+    setTimeout(function () { name.focus(); name.select(); }, 30);
   }
 
   function personModal(p, roles) {

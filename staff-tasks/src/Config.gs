@@ -27,13 +27,15 @@ COLUMNS[TABLES.PROJECTS] = [
   ['projectId', 'Project ID'], ['name', 'Name'], ['description', 'Description'], ['ownerEmail', 'Owner'],
   ['members', 'Members'], ['visibility', 'Visibility'], ['status', 'Status'], ['color', 'Color'],
   ['startDate', 'Start Date'], ['dueDate', 'Due Date'], ['team', 'Team'], ['folderId', 'Drive Folder ID'],
-  ['createdBy', 'Created By'], ['createdAt', 'Created'], ['updatedAt', 'Updated']
+  ['createdBy', 'Created By'], ['createdAt', 'Created'], ['updatedAt', 'Updated'],
+  ['template', 'Template']
 ];
 COLUMNS[TABLES.TASKS] = [
   ['taskId', 'Task ID'], ['projectId', 'Project ID'], ['parentId', 'Parent Task ID'], ['title', 'Task'],
   ['notes', 'Notes'], ['assignees', 'Assigned To'], ['status', 'Status'], ['priority', 'Priority'],
   ['dueDate', 'Due Date'], ['repeat', 'Repeats'], ['createdBy', 'Created By'], ['createdAt', 'Created'],
-  ['completedAt', 'Completed'], ['completedBy', 'Completed By'], ['updatedAt', 'Updated'], ['deleted', 'Deleted']
+  ['completedAt', 'Completed'], ['completedBy', 'Completed By'], ['updatedAt', 'Updated'], ['deleted', 'Deleted'],
+  ['calendarEventId', 'Calendar Event ID']
 ];
 COLUMNS[TABLES.COMMENTS] = [
   ['commentId', 'Comment ID'], ['taskId', 'Task ID'], ['projectId', 'Project ID'], ['by', 'By'], ['at', 'When'], ['text', 'Comment']
@@ -83,6 +85,8 @@ var DEFAULT_SETTINGS = [
   ['Self sign-up domains', '', 'Anyone with an email at these domains (comma-separated, e.g. calvaryirwin.com) can sign in without being added. Everyone else must be on the People list.'],
   ['Send daily email', 'Yes', 'Each morning, people get their overdue tasks and what is due today and tomorrow (nothing is sent when there is nothing due).'],
   ['Daily email hour', '7', 'Hour of the day (0–23, in the script time zone) the daily email goes out. Run setup again after changing it.'],
+  ['Google Calendar sync', 'Yes', 'Puts each open task with a due date on the calendar of the people it is assigned to (as an all-day event they are invited to), and removes it when the task is done.'],
+  ['Task calendar ID', '', 'The Google Calendar that holds the task events. Setup creates one. It belongs to the account that runs the app and holds every task, private ones too, so leave it unshared: people see their own tasks on their own calendars as invitations.'],
   ['Skip weekends', 'Yes', 'No daily email on Saturday and Sunday; Friday\'s email includes Monday.']
 ];
 

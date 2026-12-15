@@ -30,12 +30,15 @@ function brandOf_(s) {
 function apiBootstrap() {
   var d = load_({ noCounts: true });
   var me = d.user.email;
-  var open = d.visibleTasks.filter(function (t) { return t.status !== STATUS.DONE && assigneesOf_(t).indexOf(me) >= 0; });
+  var open = d.workTasks.filter(function (t) { return t.status !== STATUS.DONE && assigneesOf_(t).indexOf(me) >= 0; });
   return {
     user: d.user,
     today: d.today,
     people: d.people.map(personView_).sort(function (a, b) { return a.name.toLowerCase() < b.name.toLowerCase() ? -1 : 1; }),
     projects: sidebarProjects_(d),
+    templates: d.visibleProjects.filter(isTemplate_).map(function (p) {
+      return { projectId: p.projectId, name: p.name, color: p.color, dueDate: p.dueDate, team: p.team, template: true };
+    }).sort(function (a, b) { return a.name.toLowerCase() < b.name.toLowerCase() ? -1 : 1; }),
     teams: splitList_(d.settings['Teams']),
     statuses: STATUSES, projectStatuses: PROJECT_STATUSES, priorities: PRIORITIES, repeats: REPEATS,
     colors: PROJECT_COLORS, visibility: VISIBILITY, appUrl: appUrl_(),
@@ -113,7 +116,12 @@ function apiSaveSettings(changes) {
   sheet_(TABLES.SETTINGS).getDataRange().getValues().slice(1).forEach(function (r) { allowed[String(r[0])] = true; });
   var c = {};
   Object.keys(changes || {}).forEach(function (k) { if (allowed[k]) c[k] = String(changes[k]).slice(0, 2000); });
+  var wasOn = /^yes/i.test(readSettings_()['Google Calendar sync'] || '');
   withLock_(function () { writeSettings_(c); });
+  // Turning calendar sync on makes the calendar (if needed) and puts the open tasks on it.
+  if (!wasOn && /^yes/i.test(c['Google Calendar sync'] || '')) {
+    try { resyncCalendar(); } catch (e) { console.warn('Calendar: ' + e.message); }
+  }
   return { ok: true };
 }
 
@@ -154,7 +162,7 @@ function apiMap_() {
     apiUpdateTask: apiUpdateTask, apiSetDone: apiSetDone, apiDeleteTask: apiDeleteTask,
     apiAddComment: apiAddComment, apiDeleteComment: apiDeleteComment,
     apiUploadFiles: apiUploadFiles, apiAddLink: apiAddLink, apiCreateDoc: apiCreateDoc, apiRemoveFile: apiRemoveFile,
-    apiProjectFolder: apiProjectFolder,
+    apiProjectFolder: apiProjectFolder, apiCopyProject: apiCopyProject, apiOverview: apiOverview,
     apiAdminData: apiAdminData, apiSaveSettings: apiSaveSettings, apiSavePerson: apiSavePerson,
     apiSignOut: apiSignOut
   };

@@ -12,6 +12,7 @@ It runs as a web app in the church's Google account, like the Communications App
 |---|---|
 | **Projects** | An event, a sermon series, a building project. Each has an owner, members, a due date, a status (Active, On hold, Done, Archived), a color and a progress bar. Set a project to *Everyone* (all staff can see it) or *Members only*. |
 | **Tasks and subtasks** | Assign tasks to one or more people. Give them a due date, a priority (Urgent, High, Normal, Low) and a status (To do, In progress, Waiting, Done), plus notes. Subtasks have their own person and due date and show up in that person's list. Completing a task also completes its open subtasks. |
+| **Templates** | Save the checklist for anything you run again, like Easter, VBS, Christmas Eve or onboarding a new staff member. To use one, pick it under **New project** (or open it and choose **Use this template**) and give the new due date. Every task and subtask is copied, and every date moves by the same number of days. You can keep who each task was assigned to, and each person gets one email listing their tasks. To make a template, tick *This is a template* on a project, or open a finished project and choose **Copy → Save it as a template**. A template's tasks never show in lists, emails, calendars or the Overview. |
 | **Personal to-dos** | A task with no project is private to the person who made it and the people it's assigned to. |
 | **Repeating tasks** | Daily, weekdays, weekly, every 2 weeks, monthly or yearly. When you check one off, it moves to its next date and its subtasks reopen, so its comments and files stay together. |
 | **Quick add** | Type `Order lilies fri p1 @kara #easter` and the app sets the date, priority, person and project. A preview shows what it understood before you press Enter. |
@@ -22,6 +23,8 @@ It runs as a web app in the church's Google account, like the Communications App
 | **Home** | Your overdue, today and this-week counts. *Needs attention now* lists your overdue tasks and those due today or tomorrow. *Waiting on others* lists tasks you handed off. Each active project shows its progress, and recent activity is listed. |
 | **Teams** | Every person and project can belong to a team (set the list under Admin → Settings). Filter projects and the Team page by team, so each ministry sees its own work and leadership sees all of it. |
 | **Team** | Each person's overdue, due today, due in the next 7 days, and total open tasks, with a workload bar. You can see who needs a hand, plus project tasks nobody has been assigned. |
+| **Overview** | One page for leadership. It shows active projects, projects at risk, open and overdue tasks, work finished in the last 7 days, and tasks nobody is assigned to. A project is *at risk* when it's past due, has overdue tasks, or is due within 2 weeks and under 75% done, and each one shows why. A table breaks the work down by team. The page also lists project deadlines in the next 30 days, the longest-overdue tasks, and a chart of tasks finished per week for the last 8 weeks. Everyone can open it, but it only counts what that person is allowed to see. |
+| **Google Calendar** | Every open task with a due date goes on the calendars of the people assigned to it, as an all-day event. Changing the task's date, people or name updates the event, and the event goes away when the task is done or deleted. Turn this on or off under Admin → Settings. |
 | **Calendar** | A month view of your tasks, everyone's tasks or one person's, with project deadlines flagged. Click a day to add a task due that day. |
 | **Emails** | When someone assigns you a task. When someone comments on your task or @mentions you. When someone finishes a task you created. When you're added to a project. And a **daily email** each weekday morning with your overdue tasks and what's due today and tomorrow (Friday's includes Monday). It isn't sent when nothing is due. Each person can turn emails off under **My settings**. |
 | **Search** | Search all tasks and projects from the top bar. |
@@ -57,9 +60,10 @@ Use the Google account that should own the system, send its emails and hold its 
    - **`appsscript.json`**: open ⚙ *Project Settings*, turn on **Show "appsscript.json" manifest file in editor**, then open `appsscript.json` in the editor and replace its contents with this file.
 
    Click 💾 **Save**.
-3. Choose **`setup`** in the function dropdown, click **Run**, and approve the permissions. Setup does four things:
+3. Choose **`setup`** in the function dropdown, click **Run**, and approve the permissions. Setup does five things:
    - It creates the locked data file.
    - It creates the *Project Files* folder in your Drive.
+   - It creates a *Tasks* calendar for task due dates.
    - It makes you an admin and lets anyone at your email's domain (for example calvaryirwin.com) sign in.
    - It schedules the daily email for 7 am.
 4. Choose **Deploy → New deployment → Web app**. Set *Execute as* to **Me** and *Who has access* to **Anyone**, then share the link. *Anyone* only means people can reach the sign-in page; the app's own sign-in decides who gets in.
@@ -76,18 +80,20 @@ Bookmark the link, or add it to phones' home screens (Share → Add to Home Scre
 - **Drive folder**: where project folders go. Setup creates one; you can point it at a Shared Drive folder instead.
 - **Self sign-up domains**: anyone with an email at these domains can sign in and is added to People. Everyone else must be added by an admin. Setting someone to *Active: No* removes their access right away.
 - **Daily email**: on or off, the hour it goes out, and whether to skip weekends.
+- **Google Calendar sync**: on or off. The *Tasks* calendar belongs to the account that runs the app. It holds every task, including private ones, so don't share it: each person already sees their own tasks on their own calendar. Turning it back on adds the open tasks. If events ever drift, run **`resyncCalendar`** from the Apps Script editor to rebuild them.
 
 ## Good to know
 
 - All data is in one Google Sheet (*Staff Tasks — Data*), linked from Admin. It's locked so only the app edits it, but you can open it for backups or exports.
 - Files over 10 MB: put them in the project's Drive folder directly, then use *Attach Drive file or link*.
 - Removing a file from a task only removes it from the app. The file stays in Drive.
+- Calendar events are added as invitations without an email. In Google Workspace they show on people's calendars straight away. With a personal Gmail account, a person may need to accept the first one.
 - Apps Script web apps take about a second per action. That's fine for a staff of 10–30, and the app keeps the current page on screen while it refreshes.
 
 ## Development
 
 ```bash
-npm test          # rebuilds dist/, then runs the tests (quick add, permissions, repeats, files, emails, sign-in)
+npm test          # rebuilds dist/, then runs the tests (quick add, permissions, repeats, files, emails, templates, calendar, overview, sign-in)
 npm run demo      # builds demo/index.html: the real app with sample data, in your browser
 npm run preview   # screenshots of every page (desktop and phone) → ./preview/*.png
 ```
@@ -99,6 +105,9 @@ The code is in `src/`:
 | `Config.gs` | Tables, fixed lists, default settings |
 | `QuickAdd.gs` | The quick-add parser. The page uses the same function, so its preview matches what gets saved |
 | `Work.gs` | Projects, tasks, subtasks, comments, who can see what |
+| `Templates.gs` | Copying projects and templates, with dates shifted |
+| `Calendar.gs` | Google Calendar sync |
+| `Overview.gs` | The leadership overview |
 | `Files.gs` | Google Drive |
 | `Notify.gs` | Emails and the daily email |
 | `Auth.gs` | Email sign-in codes |

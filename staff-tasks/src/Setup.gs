@@ -34,6 +34,10 @@ function setup() {
   }
   // The Drive folder that holds a folder for each project.
   rootFolder_(settings);
+  // The calendar that puts task due dates on people's calendars.
+  if (/^yes/i.test(settings['Google Calendar sync'] || '')) {
+    try { taskCalendar_(settings, true); } catch (e) { Logger.log('Could not make the task calendar: ' + e.message); }
+  }
 
   // Lock the data file: only the app (running as its owner) edits it.
   ss.getSheets().forEach(function (sh) {

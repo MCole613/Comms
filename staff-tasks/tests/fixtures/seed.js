@@ -97,6 +97,46 @@ module.exports = function seed(g) {
   as(P.sarah);
   task({ title: 'Prepare the Sunday announcements slide', assignees: [ADMIN], dueDate: day(0), projectId: xmas });
 
+  // --- Templates: checklists to copy each year ---
+  as(ADMIN);
+  const tplEaster = api('apiSaveProject', { name: 'Easter (template)', team: 'Pastoral', dueDate: day(-254), color: '#7c3aed', template: true,
+    members: [P.sarah, P.tom, P.kara, P.jamie, P.dan], description: 'Everything for Holy Week and Easter Sunday. Start it about four months out.' }).projectId;
+  [
+    ['Set service times and locations', P.sarah, -120], ['Theme and sermon series plan', P.sarah, -100],
+    ['Invite card and social graphics', P.jamie, -45], ['Order lilies and florals', P.dan, -30], ['Recruit egg hunt volunteers', P.kara, -60],
+    ['Set list and rehearsal schedule', P.tom, -40], ['Parking and traffic plan', P.dan, -21], ['Print programs', P.jamie, -5], ['Volunteer thank-you notes', P.kara, 7]
+  ].forEach(([title, who, off]) => task({ projectId: tplEaster, title, assignees: [who], dueDate: day(-254 + off) }));
+  const tplStaff = api('apiSaveProject', { name: 'New Staff Onboarding (template)', team: 'Finance & Admin', color: '#0891b2', template: true,
+    description: 'First 30 days for a new hire. Use it the week before their start date.' }).projectId;
+  const it = task({ projectId: tplStaff, title: 'IT setup', assignees: [P.dan], dueDate: day(-400) });
+  task({ parentId: it.taskId, title: 'Google account and email groups', assignees: [P.dan], dueDate: day(-401) });
+  task({ parentId: it.taskId, title: 'Laptop, keys and alarm code', assignees: [P.dan], dueDate: day(-400) });
+  task({ projectId: tplStaff, title: 'Payroll and benefits paperwork', assignees: [P.michael], dueDate: day(-400) });
+  task({ projectId: tplStaff, title: 'Welcome lunch with the team', assignees: [P.sarah], dueDate: day(-396) });
+  task({ projectId: tplStaff, title: 'Background check and child safety training', assignees: [P.kara], dueDate: day(-393) });
+  task({ projectId: tplStaff, title: '30-day check-in', assignees: [P.sarah], dueDate: day(-370) });
+  const tplVbs = api('apiSaveProject', { name: 'VBS (template)', team: 'Kids', color: '#ea580c', template: true, members: [P.kara],
+    description: 'Vacation Bible School: five mornings in July.' }).projectId;
+  [['Pick the curriculum', -150], ['Volunteer recruitment push', -60], ['Registration opens', -45], ['Decorating day', -2], ['Wrap-up and thank-yous', 7]]
+    .forEach(([title, off]) => task({ projectId: tplVbs, title, assignees: [P.kara], dueDate: day(-200 + off) }));
+
+  // --- A few weeks of finished work, for the Overview's weekly chart ---
+  if (g.__setNow) {
+    const now = g.__today();
+    const pool = [[easter, P.sarah], [xmas, P.tom], [web, P.jamie], [retreat, P.chris], [xmas, P.dan], [easter, P.kara]];
+    [5, 7, 4, 8, 6, 9, 7].forEach((n, w) => {
+      for (let i = 0; i < n; i++) {
+        const when = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 7 * (7 - w) + (i % 5), 10 + i);
+        g.__setNow(when);
+        const [projectId, who] = pool[(w + i) % pool.length];
+        as(who);
+        const t = task({ projectId, title: ['Confirm vendor', 'Update the slides', 'Send reminder email', 'Order supplies', 'Room setup plan', 'Follow up with volunteers', 'Proof the print file', 'Budget check-in', 'Schedule the team'][(w * 3 + i) % 9], assignees: [who], dueDate: day(-7 * (7 - w) + (i % 5)) });
+        api('apiSetDone', t.taskId, true);
+      }
+    });
+    g.__setNow(now);
+  }
+
   g.__setUser(ADMIN);
   return { ADMIN, P };
 };

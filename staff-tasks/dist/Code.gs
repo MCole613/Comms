@@ -34,13 +34,15 @@ COLUMNS[TABLES.PROJECTS] = [
   ['projectId', 'Project ID'], ['name', 'Name'], ['description', 'Description'], ['ownerEmail', 'Owner'],
   ['members', 'Members'], ['visibility', 'Visibility'], ['status', 'Status'], ['color', 'Color'],
   ['startDate', 'Start Date'], ['dueDate', 'Due Date'], ['team', 'Team'], ['folderId', 'Drive Folder ID'],
-  ['createdBy', 'Created By'], ['createdAt', 'Created'], ['updatedAt', 'Updated']
+  ['createdBy', 'Created By'], ['createdAt', 'Created'], ['updatedAt', 'Updated'],
+  ['template', 'Template']
 ];
 COLUMNS[TABLES.TASKS] = [
   ['taskId', 'Task ID'], ['projectId', 'Project ID'], ['parentId', 'Parent Task ID'], ['title', 'Task'],
   ['notes', 'Notes'], ['assignees', 'Assigned To'], ['status', 'Status'], ['priority', 'Priority'],
   ['dueDate', 'Due Date'], ['repeat', 'Repeats'], ['createdBy', 'Created By'], ['createdAt', 'Created'],
-  ['completedAt', 'Completed'], ['completedBy', 'Completed By'], ['updatedAt', 'Updated'], ['deleted', 'Deleted']
+  ['completedAt', 'Completed'], ['completedBy', 'Completed By'], ['updatedAt', 'Updated'], ['deleted', 'Deleted'],
+  ['calendarEventId', 'Calendar Event ID']
 ];
 COLUMNS[TABLES.COMMENTS] = [
   ['commentId', 'Comment ID'], ['taskId', 'Task ID'], ['projectId', 'Project ID'], ['by', 'By'], ['at', 'When'], ['text', 'Comment']
@@ -90,6 +92,8 @@ var DEFAULT_SETTINGS = [
   ['Self sign-up domains', '', 'Anyone with an email at these domains (comma-separated, e.g. calvaryirwin.com) can sign in without being added. Everyone else must be on the People list.'],
   ['Send daily email', 'Yes', 'Each morning, people get their overdue tasks and what is due today and tomorrow (nothing is sent when there is nothing due).'],
   ['Daily email hour', '7', 'Hour of the day (0–23, in the script time zone) the daily email goes out. Run setup again after changing it.'],
+  ['Google Calendar sync', 'Yes', 'Puts each open task with a due date on the calendar of the people it is assigned to (as an all-day event they are invited to), and removes it when the task is done.'],
+  ['Task calendar ID', '', 'The Google Calendar that holds the task events. Setup creates one. It belongs to the account that runs the app and holds every task, private ones too, so leave it unshared: people see their own tasks on their own calendars as invitations.'],
   ['Skip weekends', 'Yes', 'No daily email on Saturday and Sunday; Friday\'s email includes Monday.']
 ];
 
@@ -637,6 +641,8 @@ function canSeeProject_(user, p) {
   return p.visibility !== VISIBILITY.MEMBERS || user.isAdmin || membersOf_(p).indexOf(user.email) >= 0;
 }
 
+function isTemplate_(p) { return !!p && /^yes/i.test(p.template || ''); }
+
 function canEditProject_(user, p) {
   return user.isAdmin || membersOf_(p).indexOf(user.email) >= 0;
 }
@@ -677,6 +683,9 @@ function load_(opts) {
   };
   d.visibleProjects = projects.filter(function (p) { return canSeeProject_(user, p); });
   d.visibleTasks = tasks.filter(function (t) { return canSeeTask_(user, t, projById); });
+  // Real work: everything except the tasks inside templates.
+  d.workTasks = d.visibleTasks.filter(function (t) { return !isTemplate_(projById[t.projectId]); });
+  d.workProjects = d.visibleProjects.filter(function (p) { return !isTemplate_(p); });
   return d;
 }
 
@@ -732,7 +741,8 @@ function taskView_(t, d) {
     createdAt: t.createdAt, completedAt: t.completedAt,
     completedByName: t.completedBy ? nameOf_(t.completedBy, d.people) : '',
     done: t.status === STATUS.DONE,
-    overdue: t.status !== STATUS.DONE && !!t.dueDate && t.dueDate < d.today,
+    planned: isTemplate_(d.projById[t.projectId]), // a template's dates are a plan, never overdue
+    overdue: t.status !== STATUS.DONE && !!t.dueDate && t.dueDate < d.today && !isTemplate_(d.projById[t.projectId]),
     subtasks: d.counts.subs[t.taskId] || 0, subtasksDone: d.counts.subsDone[t.taskId] || 0,
     comments: d.counts.comments[t.taskId] || 0, files: d.counts.files[t.taskId] || 0
   };
@@ -741,7 +751,7 @@ function taskView_(t, d) {
 function projectView_(p, d) {
   var tasks = d.tasks.filter(function (t) { return t.projectId === p.projectId; });
   var open = tasks.filter(function (t) { return t.status !== STATUS.DONE; });
-  var overdue = open.filter(function (t) { return t.dueDate && t.dueDate < d.today; });
+  var overdue = isTemplate_(p) ? [] : open.filter(function (t) { return t.dueDate && t.dueDate < d.today; });
   var next = sortTasks_(open.filter(function (t) { return t.dueDate; }))[0];
   var members = membersOf_(p);
   return {
@@ -749,18 +759,18 @@ function projectView_(p, d) {
     ownerEmail: lc_(p.ownerEmail), ownerName: nameOf_(p.ownerEmail, d.people),
     members: members, memberNames: members.map(function (e) { return nameOf_(e, d.people); }),
     visibility: p.visibility || VISIBILITY.EVERYONE, status: p.status || PROJECT_STATUS.ACTIVE,
-    startDate: p.startDate, dueDate: p.dueDate, team: p.team, hasFolder: !!p.folderId,
+    startDate: p.startDate, dueDate: p.dueDate, team: p.team, hasFolder: !!p.folderId, template: isTemplate_(p),
     folderUrl: p.folderId ? 'https://drive.google.com/drive/folders/' + p.folderId : '',
     total: tasks.length, done: tasks.length - open.length, open: open.length, overdue: overdue.length,
     nextDue: next ? next.dueDate : '', nextTitle: next ? next.title : '',
-    late: p.status === PROJECT_STATUS.ACTIVE && !!p.dueDate && p.dueDate < d.today,
+    late: !isTemplate_(p) && p.status === PROJECT_STATUS.ACTIVE && !!p.dueDate && p.dueDate < d.today,
     mine: members.indexOf(d.user.email) >= 0 || open.some(function (t) { return assigneesOf_(t).indexOf(d.user.email) >= 0; }),
     canEdit: canEditProject_(d.user, p)
   };
 }
 
 function sidebarProjects_(d) {
-  return d.visibleProjects.filter(function (p) { return p.status !== PROJECT_STATUS.ARCHIVED && p.status !== PROJECT_STATUS.DONE; })
+  return d.workProjects.filter(function (p) { return p.status !== PROJECT_STATUS.ARCHIVED && p.status !== PROJECT_STATUS.DONE; })
     .map(function (p) { return { projectId: p.projectId, name: p.name, color: p.color || PROJECT_COLORS[0], status: p.status, mine: membersOf_(p).indexOf(d.user.email) >= 0 }; })
     .sort(function (a, b) { return a.name.toLowerCase() < b.name.toLowerCase() ? -1 : 1; });
 }
@@ -776,6 +786,10 @@ function activityView_(a, d) {
 
 function visibleActivity_(d, filter, limit) {
   var rows = readTable_(TABLES.ACTIVITY).filter(filter);
+  // Oldest first (ties keep their order), so we walk back from the newest.
+  rows = rows.map(function (a, i) { return { a: a, i: i }; })
+    .sort(function (x, y) { return x.a.at < y.a.at ? -1 : x.a.at > y.a.at ? 1 : x.i - y.i; })
+    .map(function (x) { return x.a; });
   var out = [];
   for (var i = rows.length - 1; i >= 0 && out.length < limit; i--) {
     var a = rows[i];
@@ -795,13 +809,13 @@ function apiHome() {
   var me = d.user.email;
   var tomorrow = addDaysIso_(d.today, 1);
   var weekEnd = addDaysIso_(d.today, 7);
-  var mine = d.visibleTasks.filter(function (t) { return t.status !== STATUS.DONE && assigneesOf_(t).indexOf(me) >= 0; });
+  var mine = d.workTasks.filter(function (t) { return t.status !== STATUS.DONE && assigneesOf_(t).indexOf(me) >= 0; });
   var focus = sortTasks_(mine.filter(function (t) { return t.dueDate && t.dueDate <= tomorrow; }));
-  var waiting = sortTasks_(d.visibleTasks.filter(function (t) {
+  var waiting = sortTasks_(d.workTasks.filter(function (t) {
     var a = assigneesOf_(t);
     return t.status !== STATUS.DONE && lc_(t.createdBy) === me && a.length && a.indexOf(me) < 0 && t.dueDate && t.dueDate <= weekEnd;
   }));
-  var projects = d.visibleProjects.filter(function (p) { return (p.status || PROJECT_STATUS.ACTIVE) === PROJECT_STATUS.ACTIVE; })
+  var projects = d.workProjects.filter(function (p) { return (p.status || PROJECT_STATUS.ACTIVE) === PROJECT_STATUS.ACTIVE; })
     .map(function (p) { return projectView_(p, d); })
     .sort(function (a, b) { return (b.mine - a.mine) || ((a.dueDate || '9999') < (b.dueDate || '9999') ? -1 : 1); });
   return {
@@ -822,7 +836,7 @@ function apiHome() {
 function apiMyTasks(view, showDone) {
   var d = load_();
   var me = d.user.email;
-  var list = d.visibleTasks.filter(function (t) {
+  var list = d.workTasks.filter(function (t) {
     var a = assigneesOf_(t);
     if (view === 'created') return lc_(t.createdBy) === me && a.length && a.indexOf(me) < 0;
     return a.indexOf(me) >= 0;
@@ -873,8 +887,8 @@ function apiTask(taskId) {
 function apiTeam() {
   var d = load_({ noCounts: true });
   var weekEnd = addDaysIso_(d.today, 7);
-  var open = d.visibleTasks.filter(function (t) { return t.status !== STATUS.DONE; });
-  var doneWeek = d.visibleTasks.filter(function (t) { return t.status === STATUS.DONE && (t.completedAt || '').slice(0, 10) >= addDaysIso_(d.today, -7); });
+  var open = d.workTasks.filter(function (t) { return t.status !== STATUS.DONE; });
+  var doneWeek = d.workTasks.filter(function (t) { return t.status === STATUS.DONE && (t.completedAt || '').slice(0, 10) >= addDaysIso_(d.today, -7); });
   var people = d.people.map(function (p) {
     var mine = open.filter(function (t) { return assigneesOf_(t).indexOf(p.email) >= 0; });
     return {
@@ -897,11 +911,11 @@ function apiCalendar(start, end, who) {
   var d = load_({ noCounts: true });
   if (!isIso_(start) || !isIso_(end)) throw new Error('Pick a month.');
   who = lc_(who);
-  var tasks = d.visibleTasks.filter(function (t) {
+  var tasks = d.workTasks.filter(function (t) {
     if (!t.dueDate || t.dueDate < start || t.dueDate > end) return false;
     return !who || assigneesOf_(t).indexOf(who) >= 0;
   });
-  var deadlines = d.visibleProjects.filter(function (p) {
+  var deadlines = d.workProjects.filter(function (p) {
     return p.dueDate && p.dueDate >= start && p.dueDate <= end && p.status !== PROJECT_STATUS.ARCHIVED;
   }).map(function (p) { return { projectId: p.projectId, name: p.name, color: p.color, dueDate: p.dueDate }; });
   return { tasks: sortTasks_(tasks).map(function (t) { return taskView_(t, d); }), deadlines: deadlines };
@@ -967,6 +981,7 @@ function apiSaveProject(input) {
       p.startDate = input.startDate || '';
       p.dueDate = input.dueDate || '';
       p.team = text_(input.team, 80);
+      if ('template' in input) p.template = input.template ? 'Yes' : '';
       p.updatedAt = now;
       updateRow_(TABLES.PROJECTS, p);
       if (changes.length) logActivity_(p.projectId, '', user.email, 'project', changes.join(', '));
@@ -979,7 +994,7 @@ function apiSaveProject(input) {
       ownerEmail: owner || user.email, visibility: visibility, status: status,
       color: color || PROJECT_COLORS[used % PROJECT_COLORS.length],
       startDate: input.startDate || '', dueDate: input.dueDate || '', team: text_(input.team, 80),
-      folderId: '', createdBy: user.email, createdAt: now, updatedAt: now
+      folderId: '', template: input.template ? 'Yes' : '', createdBy: user.email, createdAt: now, updatedAt: now
     };
     fresh.members = members.filter(function (e) { return e !== fresh.ownerEmail; }).join(', ');
     appendRows_(TABLES.PROJECTS, [fresh]);
@@ -992,6 +1007,8 @@ function apiSaveProject(input) {
     try { shareProjectFolder_(p, d.people); } catch (e) { console.warn('Sharing folder: ' + e.message); }
   }
   notifyAddedToProject_(p, result.added, user, d.settings, d.people);
+  // Turning a project into a template (or back) adds or removes its tasks' calendar events.
+  if (!result.created) syncTasks_(d.tasks.filter(function (t) { return t.projectId === p.projectId; }).map(function (t) { return t.taskId; }));
   return { projectId: p.projectId };
 }
 
@@ -1041,7 +1058,8 @@ function apiCreateTask(input) {
   }
   if (!f.assignees.length && !f.projectId && !parent) f.assignees = [d.user.email]; // a personal to-do
   var t = createTask_(f, parent, d);
-  notifyAssigned_(t, t.assignees.split(', ').filter(String), d.user, d.settings, d.people, d.projById[t.projectId]);
+  if (!isTemplate_(d.projById[t.projectId])) notifyAssigned_(t, t.assignees.split(', ').filter(String), d.user, d.settings, d.people, d.projById[t.projectId]);
+  syncTasks_([t.taskId]);
   return apiTask(t.taskId).task;
 }
 
@@ -1067,7 +1085,7 @@ function createTask_(f, parent, d) {
 function apiQuickAdd(text, context) {
   context = context || {};
   var d = load_({ noCounts: true });
-  var parsed = parseQuickAdd(text, d.today, d.people.map(personView_), d.visibleProjects.filter(function (p) {
+  var parsed = parseQuickAdd(text, d.today, d.people.map(personView_), d.workProjects.filter(function (p) {
     return p.status !== PROJECT_STATUS.ARCHIVED;
   }));
   if (!parsed.title) throw new Error('Type what needs doing.');
@@ -1176,8 +1194,11 @@ function apiUpdateTask(taskId, input) {
   if (effects.task) {
     var t = effects.task;
     var p = d.projById[t.projectId];
-    if (effects.newlyAssigned.length) notifyAssigned_(t, effects.newlyAssigned, user, d.settings, d.people, p);
-    if (effects.completed) notifyCompleted_(t, effects.completed, user, d.settings, d.people, p);
+    if (!isTemplate_(p)) {
+      if (effects.newlyAssigned.length) notifyAssigned_(t, effects.newlyAssigned, user, d.settings, d.people, p);
+      if (effects.completed) notifyCompleted_(t, effects.completed, user, d.settings, d.people, p);
+    }
+    syncTasks_([taskId].concat(d.tasks.filter(function (x) { return x.parentId === taskId; }).map(function (x) { return x.taskId; })));
   }
   return apiTask(taskId);
 }
@@ -1239,6 +1260,7 @@ function apiDeleteTask(taskId) {
     });
     logActivity_(t.projectId, '', d.user.email, 'deleted', 'deleted "' + t.title + '"');
   });
+  syncTasks_([taskId].concat(d.tasks.filter(function (x) { return x.parentId === taskId; }).map(function (x) { return x.taskId; })));
   return { ok: true, projectId: t.projectId, parentId: t.parentId };
 }
 
@@ -1289,6 +1311,358 @@ function apiDeleteComment(commentId) {
     return c.taskId;
   });
   return apiTask(taskId);
+}
+
+// ===== Templates.gs =====
+
+/**
+ * Templates.gs — copy a project (or a saved template) with every task and subtask,
+ * shifting the dates so the plan lands on a new deadline. "Easter" each year, "VBS",
+ * "New staff onboarding" and so on.
+ */
+
+function daysBetween_(a, b) {
+  return Math.round((parseIso_(b) - parseIso_(a)) / 86400000);
+}
+
+/** The date the plan is measured from: the project's due date, else its last task's. */
+function anchorDate_(p, tasks) {
+  if (isIso_(p.dueDate)) return p.dueDate;
+  var last = '';
+  tasks.forEach(function (t) { if (isIso_(t.dueDate) && t.dueDate > last) last = t.dueDate; });
+  return last;
+}
+
+/**
+ * opts: { name, dueDate, keepAssignees, template }
+ *   template: true saves the copy as a template (dates stay where they are unless a due date is given).
+ */
+function apiCopyProject(sourceId, opts) {
+  opts = opts || {};
+  var d = load_({ noCounts: true });
+  var user = d.user;
+  var src = visibleProjectOrThrow_(d, sourceId);
+  var name = text_(opts.name, 120);
+  if (name.length < 2) throw new Error('Give the new project a name.');
+  if (opts.dueDate && !isIso_(opts.dueDate)) throw new Error('Due date is not a date.');
+  var asTemplate = !!opts.template;
+
+  var tasks = d.tasks.filter(function (t) { return t.projectId === src.projectId; });
+  var anchor = anchorDate_(src, tasks);
+  var shift = opts.dueDate && anchor ? daysBetween_(anchor, opts.dueDate) : 0;
+  var move = function (iso) { return isIso_(iso) ? addDaysIso_(iso, shift) : ''; };
+  var active = function (e) { var p = personByEmail_(e, d.people); return p && !/^no/i.test(p.active); };
+
+  var result = withLock_(function () {
+    var now = nowText_();
+    var p = {
+      projectId: newId_('P'), name: name, description: src.description, ownerEmail: user.email,
+      visibility: src.visibility || VISIBILITY.EVERYONE, status: PROJECT_STATUS.ACTIVE, color: src.color,
+      startDate: move(src.startDate), dueDate: opts.dueDate || move(src.dueDate), team: src.team,
+      folderId: '', template: asTemplate ? 'Yes' : '', createdBy: user.email, createdAt: now, updatedAt: now
+    };
+    var members = membersOf_(src).filter(active);
+    p.members = members.filter(function (e) { return e !== user.email; }).join(', ');
+
+    var idMap = {};
+    tasks.forEach(function (t) { idMap[t.taskId] = newId_('T'); });
+    var rows = [];
+    // Parents first, so a subtask never points at a row that isn't there yet.
+    tasks.filter(function (t) { return !t.parentId; }).concat(tasks.filter(function (t) { return t.parentId; }))
+      .forEach(function (t) {
+        if (t.parentId && !idMap[t.parentId]) return; // its parent was deleted
+        var who = opts.keepAssignees ? assigneesOf_(t).filter(active) : [];
+        rows.push({
+          taskId: idMap[t.taskId], projectId: p.projectId, parentId: t.parentId ? idMap[t.parentId] : '',
+          title: t.title, notes: t.notes, assignees: who.join(', '), status: STATUS.TODO,
+          priority: t.priority, dueDate: move(t.dueDate), repeat: t.repeat,
+          createdBy: user.email, createdAt: now, completedAt: '', completedBy: '', updatedAt: now, deleted: '', calendarEventId: ''
+        });
+      });
+    appendRows_(TABLES.PROJECTS, [p]);
+    appendRows_(TABLES.TASKS, rows);
+    logActivity_(p.projectId, '', user.email, 'project',
+      (asTemplate ? 'saved a template from "' : (isTemplate_(src) ? 'started this from the template "' : 'copied this from "')) + src.name + '"' +
+      (shift ? ' (dates moved ' + Math.abs(shift) + ' days ' + (shift > 0 ? 'later' : 'earlier') + ')' : ''));
+    return { project: p, tasks: rows };
+  });
+
+  var p = result.project;
+  if (!asTemplate) {
+    notifyProjectStarted_(p, src, result.tasks, user, d.settings, d.people);
+    syncTasks_(result.tasks.map(function (t) { return t.taskId; }));
+  }
+  return { projectId: p.projectId, tasks: result.tasks.length, shift: shift };
+}
+
+/** One email per person: you're on this project, and here are your tasks in it. */
+function notifyProjectStarted_(p, src, tasks, actor, settings, people) {
+  var byPerson = {};
+  membersOf_(p).forEach(function (e) { byPerson[e] = []; });
+  tasks.forEach(function (t) {
+    assigneesOf_(t).forEach(function (e) { (byPerson[e] = byPerson[e] || []).push(t); });
+  });
+  instantTo_(Object.keys(byPerson), actor, people).forEach(function (e) {
+    var mine = sortTasks_(byPerson[e].slice());
+    var list = mine.slice(0, 40).map(function (t) {
+      return '<li style="margin:4px 0">' + esc_(t.title) +
+        (t.dueDate ? ' <span style="color:#64748b">— due ' + esc_(prettyIso_(t.dueDate)) + '</span>' : '') + '</li>';
+    }).join('');
+    send_(settings, {
+      to: e, replyTo: actor.email,
+      subject: (actor.name || actor.email) + ' started ' + p.name + (mine.length ? ' — you have ' + mine.length + ' task' + (mine.length === 1 ? '' : 's') : ''),
+      html: '<p>Hi ' + esc_(firstName_(e, people)) + ', ' + esc_(actor.name || actor.email) + ' started <b>' + esc_(p.name) + '</b>' +
+        (isTemplate_(src) ? ' from the ' + esc_(src.name) + ' template' : '') + '.' +
+        (p.dueDate ? ' It\'s due <b>' + esc_(prettyIso_(p.dueDate)) + '</b>.' : '') + '</p>' +
+        (mine.length ? '<p>Your tasks:</p><ul style="padding-left:20px">' + list + '</ul>' +
+          (mine.length > 40 ? '<p>…and ' + (mine.length - 40) + ' more.</p>' : '') : '') +
+        button_(projectLink_(p.projectId), 'Open the project', settings)
+    });
+  });
+}
+
+// ===== Calendar.gs =====
+
+/**
+ * Calendar.gs — puts tasks on people's Google Calendars.
+ *
+ * Every open task with a due date becomes an all-day event on one shared "Staff Tasks"
+ * calendar (made by setup), with the people it's assigned to as guests, so it shows on
+ * their own calendars. Done, deleted and undated tasks lose their event. Best effort:
+ * a calendar problem never stops the task change itself.
+ */
+
+function calendarOn_(settings) {
+  return /^yes/i.test(settings['Google Calendar sync'] || '') && !!settings['Task calendar ID'];
+}
+
+/** Finds or makes the tasks calendar and saves its ID in settings. */
+function taskCalendar_(settings, create) {
+  var id = settings['Task calendar ID'];
+  var cal = id ? CalendarApp.getCalendarById(id) : null;
+  if (!cal && create) {
+    cal = CalendarApp.createCalendar((settings['Brand header text'] || 'Staff Tasks') + ' — Tasks', {
+      summary: 'Task due dates from the staff task app. Edit tasks in the app, not here.',
+      color: CalendarApp.Color.TURQUOISE
+    });
+    writeSettings_({ 'Task calendar ID': cal.getId() });
+    settings['Task calendar ID'] = cal.getId();
+  }
+  return cal;
+}
+
+function wantsEvent_(t, p) {
+  if (!t || /^yes/i.test(t.deleted) || t.status === STATUS.DONE || !isIso_(t.dueDate)) return false;
+  if (p && (isTemplate_(p) || p.status === PROJECT_STATUS.ARCHIVED)) return false;
+  return true;
+}
+
+function eventTitle_(t, p) {
+  return (t.priority === '1' ? '‼ ' : '') + t.title + (p ? ' · ' + p.name : '');
+}
+
+function eventDescription_(t, p, people) {
+  var lines = [];
+  if (p) lines.push('Project: ' + p.name);
+  var who = assigneesOf_(t).map(function (e) { return nameOf_(e, people); });
+  if (who.length) lines.push('Assigned to: ' + who.join(', '));
+  if (t.notes) lines.push('', String(t.notes).slice(0, 1500));
+  var link = taskLink_(t.taskId);
+  if (link) lines.push('', 'Open the task: ' + link);
+  return lines.join('\n');
+}
+
+/** Brings the calendar in line with these tasks. Never throws. */
+function syncTasks_(taskIds) {
+  if (!taskIds || !taskIds.length) return 0;
+  try {
+    var settings = readSettings_();
+    if (!calendarOn_(settings)) return 0;
+    var cal = taskCalendar_(settings, false);
+    if (!cal) return 0;
+    var wanted = {};
+    taskIds.forEach(function (id) { wanted[id] = true; });
+    var tasks = readTable_(TABLES.TASKS).filter(function (t) { return wanted[t.taskId]; });
+    var projById = {};
+    readTable_(TABLES.PROJECTS).forEach(function (p) { projById[p.projectId] = p; });
+    var people = readPeople_();
+    var newIds = {};
+    tasks.forEach(function (t) {
+      try {
+        var p = projById[t.projectId];
+        var ev = t.calendarEventId ? cal.getEventById(t.calendarEventId) : null;
+        if (!wantsEvent_(t, p)) {
+          if (ev) ev.deleteEvent();
+          if (t.calendarEventId) newIds[t.taskId] = '';
+          return;
+        }
+        var guests = assigneesOf_(t).filter(isRealEmail_);
+        var title = eventTitle_(t, p);
+        var desc = eventDescription_(t, p, people);
+        var day = parseIso_(t.dueDate);
+        if (!ev) {
+          ev = cal.createAllDayEvent(title, day, { description: desc, guests: guests.join(','), sendInvites: false });
+          newIds[t.taskId] = ev.getId();
+          return;
+        }
+        if (ev.getTitle() !== title) ev.setTitle(title);
+        if (ev.getDescription() !== desc) ev.setDescription(desc);
+        if (isoOf_(ev.getAllDayStartDate()) !== t.dueDate) ev.setAllDayDate(day);
+        var have = ev.getGuestList().map(function (g) { return lc_(g.getEmail()); });
+        guests.forEach(function (e) { if (have.indexOf(e) < 0) ev.addGuest(e); });
+        have.forEach(function (e) { if (guests.indexOf(e) < 0) ev.removeGuest(e); });
+      } catch (e) {
+        console.warn('Calendar sync for ' + t.taskId + ': ' + e.message);
+      }
+    });
+    var changed = Object.keys(newIds);
+    if (changed.length) {
+      withLock_(function () {
+        readTable_(TABLES.TASKS).forEach(function (t) {
+          if (t.taskId in newIds && t.calendarEventId !== newIds[t.taskId]) {
+            t.calendarEventId = newIds[t.taskId];
+            updateRow_(TABLES.TASKS, t);
+          }
+        });
+      });
+    }
+    return tasks.length;
+  } catch (e) {
+    console.warn('Calendar sync: ' + e.message);
+    return 0;
+  }
+}
+
+/** Run from the editor to (re)build every event, e.g. after turning sync on. */
+function resyncCalendar() {
+  var settings = readSettings_();
+  if (/^yes/i.test(settings['Google Calendar sync'] || '')) taskCalendar_(settings, true);
+  var ids = readTable_(TABLES.TASKS).filter(function (t) {
+    return t.calendarEventId || (!/^yes/i.test(t.deleted) && t.status !== STATUS.DONE && t.dueDate);
+  }).map(function (t) { return t.taskId; });
+  var n = syncTasks_(ids);
+  Logger.log('Checked ' + n + ' tasks against the calendar.');
+  return n;
+}
+
+// ===== Overview.gs =====
+
+/**
+ * Overview.gs — the leadership page: every team's active projects, what's overdue and
+ * what's at risk, on one screen. It shows only what the person looking can see.
+ */
+
+var RISK_DAYS = 14;      // a project due within this many days...
+var RISK_PERCENT = 75;   // ...and less than this much done is at risk
+
+function weekStartIso_(iso) {
+  var day = parseIso_(iso).getDay(); // 0 Sunday
+  return addDaysIso_(iso, -((day + 6) % 7)); // back to Monday
+}
+
+function apiOverview() {
+  var d = load_({ noCounts: true });
+  var today = d.today;
+  var soon = addDaysIso_(today, RISK_DAYS);
+  var weekAgo = addDaysIso_(today, -7);
+  var weekAhead = addDaysIso_(today, 7);
+  var doneDay = function (t) { return (t.completedAt || '').slice(0, 10); };
+  var open = d.workTasks.filter(function (t) { return t.status !== STATUS.DONE; });
+  var overdue = open.filter(function (t) { return t.dueDate && t.dueDate < today; });
+  var doneWeek = d.workTasks.filter(function (t) { return t.status === STATUS.DONE && doneDay(t) >= weekAgo; });
+  var active = d.workProjects.filter(function (p) { return (p.status || PROJECT_STATUS.ACTIVE) === PROJECT_STATUS.ACTIVE; });
+
+  var personTeam = {};
+  d.people.forEach(function (p) { personTeam[p.email] = p.team; });
+  var teamOf = function (t) {
+    var p = d.projById[t.projectId];
+    if (p) return p.team || '';
+    var a = assigneesOf_(t)[0];
+    return (a && personTeam[a]) || '';
+  };
+
+  var projects = active.map(function (p) {
+    var tasks = d.workTasks.filter(function (t) { return t.projectId === p.projectId; });
+    var done = tasks.filter(function (t) { return t.status === STATUS.DONE; }).length;
+    var late = tasks.filter(function (t) { return t.status !== STATUS.DONE && t.dueDate && t.dueDate < today; });
+    var pct = tasks.length ? Math.round(done * 100 / tasks.length) : 0;
+    var reasons = [];
+    if (p.dueDate && p.dueDate < today) reasons.push('Past its due date');
+    if (late.length) reasons.push(late.length + ' overdue task' + (late.length === 1 ? '' : 's'));
+    if (p.dueDate && p.dueDate >= today && p.dueDate <= soon && pct < RISK_PERCENT) {
+      reasons.push('Due ' + (p.dueDate === today ? 'today' : 'in ' + daysBetween_(today, p.dueDate) + ' days') + ', ' + pct + '% done');
+    }
+    var v = projectView_(p, d);
+    v.total = tasks.length; v.done = done; v.pct = pct; v.overdue = late.length;
+    v.open = tasks.length - done;
+    v.reasons = reasons;
+    v.owner = nameOf_(p.ownerEmail, d.people);
+    v.oldestLate = late.map(function (t) { return t.dueDate; }).sort()[0] || '';
+    return v;
+  });
+
+  var atRisk = projects.filter(function (p) { return p.reasons.length; }).sort(function (a, b) {
+    return (b.reasons.length - a.reasons.length) || (b.overdue - a.overdue) || ((a.dueDate || '9999') < (b.dueDate || '9999') ? -1 : 1);
+  });
+
+  // By team. Teams from settings come first, in their order, then any others in use.
+  var names = splitList_(d.settings['Teams']);
+  var rows = {};
+  var row = function (name) {
+    if (!rows[name]) rows[name] = { team: name, projects: 0, open: 0, overdue: 0, dueWeek: 0, doneWeek: 0, atRisk: 0 };
+    return rows[name];
+  };
+  names.forEach(row);
+  projects.forEach(function (p) { var r = row(p.team || ''); r.projects++; if (p.reasons.length) r.atRisk++; });
+  open.forEach(function (t) {
+    var r = row(teamOf(t));
+    r.open++;
+    if (t.dueDate && t.dueDate < today) r.overdue++;
+    else if (t.dueDate && t.dueDate <= weekAhead) r.dueWeek++;
+  });
+  doneWeek.forEach(function (t) { row(teamOf(t)).doneWeek++; });
+  var teams = Object.keys(rows).map(function (k) { return rows[k]; })
+    .filter(function (r) { return r.projects || r.open || r.doneWeek; })
+    .sort(function (a, b) {
+      var ia = names.indexOf(a.team), ib = names.indexOf(b.team);
+      if (!a.team) return 1;
+      if (!b.team) return -1;
+      return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib) || (a.team < b.team ? -1 : 1);
+    });
+
+  // Project deadlines in the next 30 days.
+  var horizon = addDaysIso_(today, 30);
+  var deadlines = projects.filter(function (p) { return p.dueDate && p.dueDate >= today && p.dueDate <= horizon; })
+    .sort(function (a, b) { return a.dueDate < b.dueDate ? -1 : 1; });
+
+  // Tasks finished per week, the last 8 weeks (this week last).
+  var thisWeek = weekStartIso_(today);
+  var weeks = [];
+  for (var i = 7; i >= 0; i--) weeks.push({ start: addDaysIso_(thisWeek, -7 * i), done: 0 });
+  var first = weeks[0].start;
+  d.workTasks.forEach(function (t) {
+    var day = doneDay(t);
+    if (t.status !== STATUS.DONE || !isIso_(day) || day < first) return;
+    var w = weekStartIso_(day);
+    weeks.forEach(function (x) { if (x.start === w) x.done++; });
+  });
+
+  // The longest-overdue tasks, so leaders can ask about the right things.
+  var oldest = sortTasks_(overdue.slice()).slice(0, 12).map(function (t) { return taskView_(t, d); });
+
+  return {
+    today: today,
+    kpis: {
+      projects: active.length, open: open.length, overdue: overdue.length, doneWeek: doneWeek.length,
+      atRisk: atRisk.length, unassigned: open.filter(function (t) { return t.projectId && !assigneesOf_(t).length; }).length
+    },
+    atRisk: atRisk,
+    teams: teams,
+    deadlines: deadlines,
+    weeks: weeks,
+    overdue: oldest,
+    projects: projects.sort(function (a, b) { return (a.team || '~') < (b.team || '~') ? -1 : (a.team || '~') > (b.team || '~') ? 1 : (a.dueDate || '9999') < (b.dueDate || '9999') ? -1 : 1; })
+  };
 }
 
 // ===== Files.gs =====
@@ -1652,7 +2026,7 @@ function sendDailyEmail() {
   var open = readTable_(TABLES.TASKS).filter(function (t) {
     var p = projects[t.projectId];
     return t.deleted !== 'Yes' && t.status !== STATUS.DONE && t.dueDate && t.dueDate <= horizon &&
-      (!p || [PROJECT_STATUS.ARCHIVED, PROJECT_STATUS.HOLD].indexOf(p.status) < 0);
+      (!p || ([PROJECT_STATUS.ARCHIVED, PROJECT_STATUS.HOLD].indexOf(p.status) < 0 && !isTemplate_(p)));
   });
   var sent = 0;
   people.forEach(function (person) {
@@ -1728,6 +2102,10 @@ function setup() {
   }
   // The Drive folder that holds a folder for each project.
   rootFolder_(settings);
+  // The calendar that puts task due dates on people's calendars.
+  if (/^yes/i.test(settings['Google Calendar sync'] || '')) {
+    try { taskCalendar_(settings, true); } catch (e) { Logger.log('Could not make the task calendar: ' + e.message); }
+  }
 
   // Lock the data file: only the app (running as its owner) edits it.
   ss.getSheets().forEach(function (sh) {
@@ -1804,12 +2182,15 @@ function brandOf_(s) {
 function apiBootstrap() {
   var d = load_({ noCounts: true });
   var me = d.user.email;
-  var open = d.visibleTasks.filter(function (t) { return t.status !== STATUS.DONE && assigneesOf_(t).indexOf(me) >= 0; });
+  var open = d.workTasks.filter(function (t) { return t.status !== STATUS.DONE && assigneesOf_(t).indexOf(me) >= 0; });
   return {
     user: d.user,
     today: d.today,
     people: d.people.map(personView_).sort(function (a, b) { return a.name.toLowerCase() < b.name.toLowerCase() ? -1 : 1; }),
     projects: sidebarProjects_(d),
+    templates: d.visibleProjects.filter(isTemplate_).map(function (p) {
+      return { projectId: p.projectId, name: p.name, color: p.color, dueDate: p.dueDate, team: p.team, template: true };
+    }).sort(function (a, b) { return a.name.toLowerCase() < b.name.toLowerCase() ? -1 : 1; }),
     teams: splitList_(d.settings['Teams']),
     statuses: STATUSES, projectStatuses: PROJECT_STATUSES, priorities: PRIORITIES, repeats: REPEATS,
     colors: PROJECT_COLORS, visibility: VISIBILITY, appUrl: appUrl_(),
@@ -1887,7 +2268,12 @@ function apiSaveSettings(changes) {
   sheet_(TABLES.SETTINGS).getDataRange().getValues().slice(1).forEach(function (r) { allowed[String(r[0])] = true; });
   var c = {};
   Object.keys(changes || {}).forEach(function (k) { if (allowed[k]) c[k] = String(changes[k]).slice(0, 2000); });
+  var wasOn = /^yes/i.test(readSettings_()['Google Calendar sync'] || '');
   withLock_(function () { writeSettings_(c); });
+  // Turning calendar sync on makes the calendar (if needed) and puts the open tasks on it.
+  if (!wasOn && /^yes/i.test(c['Google Calendar sync'] || '')) {
+    try { resyncCalendar(); } catch (e) { console.warn('Calendar: ' + e.message); }
+  }
   return { ok: true };
 }
 
@@ -1928,7 +2314,7 @@ function apiMap_() {
     apiUpdateTask: apiUpdateTask, apiSetDone: apiSetDone, apiDeleteTask: apiDeleteTask,
     apiAddComment: apiAddComment, apiDeleteComment: apiDeleteComment,
     apiUploadFiles: apiUploadFiles, apiAddLink: apiAddLink, apiCreateDoc: apiCreateDoc, apiRemoveFile: apiRemoveFile,
-    apiProjectFolder: apiProjectFolder,
+    apiProjectFolder: apiProjectFolder, apiCopyProject: apiCopyProject, apiOverview: apiOverview,
     apiAdminData: apiAdminData, apiSaveSettings: apiSaveSettings, apiSavePerson: apiSavePerson,
     apiSignOut: apiSignOut
   };
