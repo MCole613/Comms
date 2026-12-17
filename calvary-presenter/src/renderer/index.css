@@ -1,0 +1,86 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:is(.dark *));
+
+/* shadcn/ui tokens, tuned for a dark broadcast console. */
+:root {
+  --radius: 0.5rem;
+  --background: oklch(0.155 0.008 255);
+  --foreground: oklch(0.93 0.005 255);
+  --card: oklch(0.185 0.009 255);
+  --card-foreground: oklch(0.93 0.005 255);
+  --popover: oklch(0.2 0.01 255);
+  --popover-foreground: oklch(0.93 0.005 255);
+  --primary: oklch(0.62 0.16 255);
+  --primary-foreground: oklch(0.98 0 0);
+  --secondary: oklch(0.24 0.01 255);
+  --secondary-foreground: oklch(0.93 0.005 255);
+  --muted: oklch(0.22 0.009 255);
+  --muted-foreground: oklch(0.66 0.015 255);
+  --accent: oklch(0.26 0.012 255);
+  --accent-foreground: oklch(0.96 0.005 255);
+  --destructive: oklch(0.62 0.21 25);
+  --border: oklch(0.27 0.01 255);
+  --input: oklch(0.3 0.012 255);
+  --ring: oklch(0.62 0.16 255);
+  --live: oklch(0.63 0.22 25);
+  --cue: oklch(0.78 0.15 80);
+  --ok: oklch(0.72 0.16 150);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-live: var(--live);
+  --color-cue: var(--cue);
+  --color-ok: var(--ok);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', 'Segoe UI', Roboto, Arial, sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Roboto, Arial, sans-serif;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    margin: 0;
+    overflow: hidden;
+    user-select: none;
+    -webkit-font-smoothing: antialiased;
+  }
+  input,
+  textarea {
+    user-select: text;
+  }
+}
+
+/* Output windows: pure black, no cursor, nothing but the picture. */
+body.output {
+  background: #000;
+  cursor: none;
+}

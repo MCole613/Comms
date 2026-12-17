@@ -1,0 +1,60 @@
+{
+  "name": "calvary-presenter",
+  "productName": "Calvary Presenter",
+  "version": "0.1.0",
+  "description": "Local-first church presentation software: operator console, audience, stage and livestream outputs.",
+  "private": true,
+  "type": "module",
+  "main": ".vite/build/index.cjs",
+  "license": "UNLICENSED",
+  "author": "Calvary Presenter",
+  "scripts": {
+    "start": "electron-forge start",
+    "package": "electron-forge package",
+    "make": "electron-forge make",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "npm run package:e2e && playwright test --trace off",
+    "package:e2e": "CALVARY_E2E_BUILD=1 electron-forge package",
+    "db:generate": "drizzle-kit generate"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "dependencies": {
+    "better-sqlite3": "13.2.0",
+    "drizzle-orm": "0.45.4",
+    "electron-log": "5.4.4",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@electron-forge/cli": "8.1.1",
+    "@electron-forge/maker-dmg": "8.1.1",
+    "@electron-forge/maker-zip": "8.1.1",
+    "@electron-forge/plugin-fuses": "8.1.1",
+    "@electron-forge/plugin-vite": "8.1.1",
+    "@electron/fuses": "2.1.3",
+    "@playwright/test": "1.63.0",
+    "@tailwindcss/vite": "4.3.5",
+    "@types/better-sqlite3": "9.6.0",
+    "@types/node": "22.20.8",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "class-variance-authority": "0.7.1",
+    "clsx": "2.1.1",
+    "drizzle-kit": "0.31.11",
+    "electron": "45.8.0",
+    "lucide-react": "1.93.0",
+    "radix-ui": "1.9.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "tailwind-merge": "3.7.3",
+    "tailwindcss": "4.3.5",
+    "typescript": "7.0.2",
+    "vite": "8.4.4",
+    "vitest": "5.1.2",
+    "zustand": "5.1.0"
+  }
+}
