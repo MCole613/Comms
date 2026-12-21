@@ -65,8 +65,6 @@ var DEFAULT_SETTINGS = [
   ['Brand header color', '#00b5e2', ''],
   ['Brand header text color', '#ffffff', ''],
   ['Brand accent color', '#00b5e2', ''],
-  ['Brand font', 'Georgia', ''],
-  ['Brand header font', 'Montserrat', ''],
   ['Brand footer text', '', 'Footer line on every email.'],
   ['Designer handles', 'Level 1, Series', 'Tiers the staff designer designs; everything else is designed in-house.'],
   ['Sprint cap per year', '6', 'Maximum Level 1 Sprints per year.'],

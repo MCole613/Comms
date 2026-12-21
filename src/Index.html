@@ -3,15 +3,10 @@
 <head>
   <base target="_top">
   <meta charset="utf-8">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=<?= brand.headerFont.replace(/ /g, '+') ?>:wght@500;600;700&display=swap" rel="stylesheet">
   <style>
     :root {
       --brand: <?= brand.headerColor ?>;
-      --brand-ink: <?= brand.headerTextColor ?>;
       --accent: <?= brand.accent ?>;
-      --body-font: "<?= brand.font ?>", Georgia, serif;
-      --head-font: "<?= brand.headerFont ?>", -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
     }
   </style>
   <?!= include('Styles'); ?>
@@ -19,68 +14,81 @@
 <body>
   <header class="topbar">
     <div class="brand"><?= brand.headerText ?></div>
-    <button class="menu-btn" id="menuBtn" aria-label="Menu">☰</button>
-    <nav class="tabs" id="tabs">
-      <button class="tab active" data-view="home">Home</button>
-      <button class="tab" data-view="new">New Request</button>
-      <button class="tab" data-view="tasks">My Tasks <span class="badge" id="taskBadge" hidden></span></button>
-      <button class="tab" data-view="mine">My Requests</button>
-      <button class="tab" data-view="design" data-role="design" hidden>Design Queue</button>
-      <button class="tab" data-view="calendar">Calendar</button>
-      <button class="tab" data-view="all">All Requests</button>
-      <button class="tab" data-view="timeline">Timeline</button>
-      <button class="tab" data-view="admin" data-role="admin" hidden>Admin</button>
+    <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="tabs">Menu</button>
+    <nav class="tabs" id="tabs" aria-label="Main">
+      <button class="tab active" data-view="home" type="button">Home</button>
+      <button class="tab" data-view="new" type="button">Submit a request</button>
+      <button class="tab" data-view="tasks" type="button">My tasks <span class="badge" id="taskBadge" hidden></span></button>
+      <button class="tab" data-view="mine" type="button">My requests</button>
+      <button class="tab" data-view="calendar" type="button">Calendar</button>
+      <button class="tab" data-view="design" data-role="design" type="button" hidden>Design work</button>
+      <button class="tab" data-view="all" data-role="lead" type="button" hidden>All requests</button>
+      <button class="tab" data-view="timeline" data-role="lead" type="button" hidden>Team tasks</button>
+      <button class="tab" data-view="admin" data-role="admin" type="button" hidden>Settings</button>
     </nav>
-    <div class="who"><span id="who"></span> <button class="link-ink" id="signOut" type="button">Sign out</button></div>
+    <div class="who">
+      <button class="link-ink" id="helpBtn" type="button">How it works</button>
+      <span id="who"></span>
+      <button class="link-ink" id="signOut" type="button">Sign out</button>
+    </div>
   </header>
 
   <main>
-    <div id="notice" class="notice" hidden></div>
+    <div id="notice" class="notice" role="status" hidden></div>
     <section class="view" id="view-login"><div id="login"></div></section>
     <section class="view active" id="view-home"><div id="home"><div class="spinner">Loading…</div></div></section>
     <section class="view" id="view-new"><div id="newRequest"></div></section>
     <section class="view" id="view-tasks">
-      <div class="card">
-        <div class="card-head"><h2>My tasks</h2><label class="inline"><input type="checkbox" id="showDone"> Show completed</label></div>
-        <div id="taskList"></div>
+      <div class="page-head">
+        <div><h2>My tasks</h2><p class="muted">Things assigned to you. Check each one off when it's done.</p></div>
+        <label class="inline"><input type="checkbox" id="showDone"> Show finished tasks</label>
       </div>
+      <div class="card"><div id="taskList"></div></div>
     </section>
-    <section class="view" id="view-mine"><div class="card"><div class="card-head"><h2>My requests</h2></div><div id="mineList"></div></div></section>
+    <section class="view" id="view-mine">
+      <div class="page-head"><div><h2>My requests</h2><p class="muted">Everything you've submitted. Open one to see where it stands.</p></div></div>
+      <div class="card"><div id="mineList"></div></div>
+    </section>
     <section class="view" id="view-design">
-      <div class="card">
-        <div class="card-head">
-          <h2>Design queue</h2>
-          <div class="seg" id="designFilter"><button data-f="" class="on">All</button><button data-f="designer" id="designerFilterBtn">Designer</button><button data-f="in-house">In-house</button></div>
-        </div>
-        <div id="designList"></div>
+      <div class="page-head">
+        <div><h2>Design work</h2><p class="muted">Requests that still need design, soonest first.</p></div>
+        <div class="seg" id="designFilter"><button data-f="" class="on" type="button">All</button><button data-f="designer" id="designerFilterBtn" type="button">Designer</button><button data-f="in-house" type="button">In-house</button></div>
       </div>
+      <div class="card"><div id="designList"></div></div>
     </section>
     <section class="view" id="view-calendar"><div class="card" id="calendar"></div></section>
     <section class="view" id="view-all">
-      <div class="card">
-        <div class="card-head">
-          <h2>All requests</h2>
-          <div class="filters">
-            <select id="allStatus"><option value="active">Active</option><option value="">Everything</option><option>Needs Review</option><option>Planned</option><option>Done</option><option>Cancelled</option><option>Declined</option></select>
-            <input type="search" id="allSearch" placeholder="Search event, ministry, person, tier…">
-          </div>
+      <div class="page-head">
+        <div><h2>All requests</h2></div>
+        <div class="filters">
+          <select id="allStatus" aria-label="Show">
+            <option value="active">Open requests</option>
+            <option value="Needs Review">Waiting for approval</option>
+            <option value="Planned">In progress</option>
+            <option value="Done">Complete</option>
+            <option value="Cancelled">Cancelled</option>
+            <option value="Declined">Not approved</option>
+            <option value="">Everything</option>
+          </select>
+          <input type="search" id="allSearch" placeholder="Search by event, ministry or person" aria-label="Search">
         </div>
-        <div id="allList"></div>
       </div>
+      <div class="card"><div id="allList"></div></div>
     </section>
     <section class="view" id="view-timeline">
-      <div class="card">
-        <div class="card-head"><h2>Team timeline</h2><select id="personFilter"><option value="">Everyone</option></select></div>
-        <div id="timelineList"></div>
+      <div class="page-head">
+        <div><h2>Team tasks</h2><p class="muted">Every open task, by week.</p></div>
+        <select id="personFilter" aria-label="Person" style="width:auto"><option value="">Everyone</option></select>
       </div>
+      <div class="card"><div id="timelineList"></div></div>
     </section>
     <section class="view" id="view-admin"><div id="admin"></div></section>
-    <section class="view" id="view-detail"><button class="link" id="backBtn">← Back</button><div id="detail"></div></section>
+    <section class="view" id="view-detail"><button class="secondary small back" id="backBtn" type="button">Back</button><div id="detail"></div></section>
   </main>
 
   <div class="modal" id="modal" hidden>
-    <div class="modal-box card">
-      <button class="modal-x" id="modalClose" aria-label="Close">×</button>
+    <div class="modal-box card" role="dialog" aria-modal="true">
+      <button class="secondary small modal-x" id="modalClose" type="button">Close</button>
       <div id="modalBody"></div>
     </div>
   </div>

@@ -72,8 +72,6 @@ var DEFAULT_SETTINGS = [
   ['Brand header color', '#00b5e2', ''],
   ['Brand header text color', '#ffffff', ''],
   ['Brand accent color', '#00b5e2', ''],
-  ['Brand font', 'Georgia', ''],
-  ['Brand header font', 'Montserrat', ''],
   ['Brand footer text', '', 'Footer line on every email.'],
   ['Designer handles', 'Level 1, Series', 'Tiers the staff designer designs; everything else is designed in-house.'],
   ['Sprint cap per year', '6', 'Maximum Level 1 Sprints per year.'],
@@ -373,11 +371,11 @@ var FORMS = {
       {
         "pageId": "",
         "title": "Calvary Communications & Design Request",
-        "help": "One form for every communications and design request. Every request is reviewed, assigned a tier, and scheduled. Remember our rule: One Story + One Next Step.\n\nHow much time we need for Promoting an event or ministry: \nLevel 1 Ministry/Event: At least 12 weeks out\nLevel 2 Ministry/Event: At least 5-7 weeks out\nLevel 3 Ministry/Event: At least 5-7 weeks out\nLevel 4 Ministry/Event: At least 3 weeks out\nSermon series: At least 10 weeks before the series starts.\nGraphic design only: At least 3 weeks before you need the final design.\nNeed it sooner? Submit anyway and say comment that in the form. We will do our best, but rushed requests may get a lighter plan or unable to fulfill request.",
+        "help": "Tell us what you need promoted or designed. The communications team reviews every request and follows up with you. Our rule: one story and one next step.\n\nHow much time we need for Promoting an event or ministry: \nLevel 1 Ministry/Event: At least 12 weeks out\nLevel 2 Ministry/Event: At least 5-7 weeks out\nLevel 3 Ministry/Event: At least 5-7 weeks out\nLevel 4 Ministry/Event: At least 3 weeks out\nSermon series: At least 10 weeks before the series starts.\nGraphic design only: At least 3 weeks before you need the final design.\nNeed it sooner? Submit anyway and say comment that in the form. We will do our best, but rushed requests may get a lighter plan or unable to fulfill request.",
         "items": [
           {
             "id": "ministry",
-            "title": "Ministry / department",
+            "title": "Your ministry",
             "help": "",
             "kind": "dropdown",
             "required": true,
@@ -619,7 +617,7 @@ var FORMS = {
       },
       {
         "pageId": "graphic-design-only",
-        "title": "Graphic design only",
+        "title": "Graphic design",
         "help": "Design requests only. No communications plan, timeline, or promotion will be created.",
         "items": [
           {
@@ -738,12 +736,12 @@ var FORMS = {
       },
       {
         "pageId": "audience-the-ask",
-        "title": "Audience & the ask",
+        "title": "Who it is for",
         "help": "",
         "items": [
           {
             "id": "promo.title",
-            "title": "Event or initiative name",
+            "title": "Name of the event or ministry",
             "help": "",
             "kind": "short",
             "required": true
@@ -772,7 +770,7 @@ var FORMS = {
           {
             "id": "promo.reach",
             "title": "How much of the church is this relevant to?",
-            "help": "Count everyone it touches: kids + parents + volunteers all count. Be honest; the 50% Rule decides how big the push is.",
+            "help": "Count everyone it touches: kids, parents and volunteers all count. This helps us decide how much to promote it.",
             "kind": "radio",
             "required": true,
             "choices": [
@@ -792,7 +790,7 @@ var FORMS = {
           },
           {
             "id": "promo.bridge",
-            "title": "Is this a \"bridge\" event designed to invite first-time guests or the community?",
+            "title": "Is this event meant to invite guests or people from the community?",
             "help": "",
             "kind": "radio",
             "required": true,
@@ -850,13 +848,13 @@ var FORMS = {
       },
       {
         "pageId": "dates-details",
-        "title": "Dates & details",
+        "title": "Date and details",
         "help": "",
         "items": [
           {
             "id": "promo.eventDate",
             "title": "Event / launch date",
-            "help": "Event day, or the day sign-ups close / the launch happens.",
+            "help": "The day of the event, or the day sign-ups close.",
             "kind": "date",
             "required": true
           },
@@ -869,7 +867,7 @@ var FORMS = {
           },
           {
             "id": "promo.registration",
-            "title": "Does this need registration in PCO / Church Center?",
+            "title": "Do people need to sign up in Church Center (Planning Center)?",
             "help": "",
             "kind": "radio",
             "required": true,
@@ -922,7 +920,7 @@ var FORMS = {
       },
       {
         "pageId": "design-details",
-        "title": "Design details",
+        "title": "Design",
         "help": "",
         "items": [
           {
@@ -973,7 +971,7 @@ var FORMS = {
       },
       {
         "pageId": "last-thing",
-        "title": "Last thing",
+        "title": "Anything else?",
         "help": "",
         "items": [
           {
@@ -2231,8 +2229,8 @@ function color_(v, fallback) { return /^#[0-9a-f]{3,8}$/i.test(String(v || '').t
 function wrapEmail_(inner, s) {
   var head = color_(s['Brand header color'], '#00b5e2');
   var headInk = color_(s['Brand header text color'], '#ffffff');
-  return '<div style="font-family:Georgia,serif;font-size:15px;color:#1d2733;max-width:640px">' +
-    '<div style="background:' + head + ';color:' + headInk + ';padding:16px 20px;border-radius:8px 8px 0 0;font:700 17px Helvetica,Arial,sans-serif">' +
+  return '<div style="font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.5;color:#1f2933;max-width:640px">' +
+    '<div style="background:' + head + ';color:' + headInk + ';padding:16px 20px;border-radius:8px 8px 0 0;font-weight:700;font-size:17px">' +
     esc_(s['Brand header text'] || 'Communications') + '</div>' +
     '<div style="border:1px solid #dfe4ea;border-top:0;padding:20px;border-radius:0 0 8px 8px">' + inner + '</div>' +
     (s['Brand footer text'] ? '<p style="font-size:12px;color:#66727f;text-align:center">' + esc_(s['Brand footer text']) + '</p>' : '') + '</div>';
@@ -2241,7 +2239,7 @@ function wrapEmail_(inner, s) {
 function button_(href, label, s) {
   if (!href) return '';
   return '<p style="margin:20px 0"><a href="' + esc_(href) + '" style="background:' + color_(s['Brand accent color'], '#00b5e2') +
-    ';color:#fff;padding:11px 18px;border-radius:6px;text-decoration:none;display:inline-block;font:600 14px Helvetica,Arial,sans-serif">' + esc_(label) + '</a></p>';
+    ';color:#fff;padding:11px 18px;border-radius:6px;text-decoration:none;display:inline-block;font-weight:600;font-size:14px">' + esc_(label) + '</a></p>';
 }
 
 function rows_(pairs) {
@@ -2290,7 +2288,7 @@ function notifyReviewed_(r, s, people) {
       subject: 'Approved: ' + r.title + ' — ' + r.tier,
       html: '<p>Your request is approved as <b>' + esc_(r.tier) + '</b> (' + esc_(r.mode) + ').</p>' +
         (r.messageToRequester ? '<p>' + escBr_(r.messageToRequester) + '</p>' : '') +
-        (mine.length ? '<h3 style="font:600 15px Helvetica,Arial">Your part</h3>' + taskTable_(mine) : '') +
+        (mine.length ? '<h3 style="font-size:16px;font-weight:600">Your part</h3>' + taskTable_(mine) : '') +
         button_(appLink_(r.requestId), 'See the full plan', s)
     });
     if (/^yes/i.test(r.needsDesign)) sendBrief_(r, tasks, s, people);
@@ -2324,8 +2322,8 @@ function sendBrief_(r, tasks, s, people) {
     subject: 'Design brief: ' + r.title + ' (' + r.tier + ')' + (mine.length ? ' — first draft ' + prettyIso(mine[0].dueDate) : ''),
     html: '<p>Hi ' + esc_(String(d.name).split(' ')[0]) + ', here is a new design brief. Reply to reach ' + esc_(r.requester) + ' directly.</p>' +
       (r.flags ? '<p style="background:#fff3dd;color:#9a5b00;padding:10px 12px;border-radius:6px">' + esc_(r.flags) + '</p>' : '') +
-      '<h3 style="font:600 15px Helvetica,Arial">Your deadlines</h3>' + taskTable_(mine) +
-      '<h3 style="font:600 15px Helvetica,Arial">The brief</h3>' +
+      '<h3 style="font-size:16px;font-weight:600">Your deadlines</h3>' + taskTable_(mine) +
+      '<h3 style="font-size:16px;font-weight:600">The brief</h3>' +
       rows_([['Request', r.title + ' (' + r.requestId + ')'], ['Requested by', r.requester], ['Ministry', r.ministry], ['Tier', r.tier + ' · ' + r.mode],
         ['Date', prettyIso(r.eventDate)], ['Who for', r.whoFor], ['Big idea', r.bigIdea], ['Scripture', r.scripture],
         ['Weeks', r.seriesWeeks], ['Weekly titles', r.weeklyTitles], ['Story', r.story],
@@ -2448,8 +2446,8 @@ function sendWeeklyDigest() {
       to: email,
       subject: 'Your communications tasks this week' + (overdue.length ? ' (' + overdue.length + ' overdue)' : ''),
       html: '<p>Good morning ' + esc_(String(nameOf_(email, people)).split(' ')[0]) + '!</p>' +
-        (overdue.length ? '<h3 style="font:600 15px Helvetica,Arial;color:#c0392b">Overdue</h3>' + taskTable_(overdue) : '') +
-        (week.length ? '<h3 style="font:600 15px Helvetica,Arial">Due this week</h3>' + taskTable_(week) : '') +
+        (overdue.length ? '<h3 style="font-size:16px;font-weight:600;color:#c0392b">Overdue</h3>' + taskTable_(overdue) : '') +
+        (week.length ? '<h3 style="font-size:16px;font-weight:600">Due this week</h3>' + taskTable_(week) : '') +
         button_(appLink_() + '?view=tasks', 'Open my tasks', s)
     });
   });
@@ -2590,7 +2588,7 @@ function importHub_(hub) {
     if (i > 0 && r[3]) ministries.push(String(r[3]).trim());
   });
   var settings = {};
-  ['Brand header text', 'Brand header color', 'Brand header text color', 'Brand accent color', 'Brand font', 'Brand header font',
+  ['Brand header text', 'Brand header color', 'Brand header text color', 'Brand accent color',
     'Brand footer text', 'Designer handles', 'Sprint cap per year', 'Included revision rounds', 'Revision turnaround days', 'Review window days']
     .forEach(function (k) { if (cfg[k]) settings[k] = cfg[k]; });
   if (cfg['Master calendar link']) settings['Master calendar ID'] = calendarIdFrom_(cfg['Master calendar link']);
@@ -2751,14 +2749,11 @@ function include(name) { return HtmlService.createHtmlOutputFromFile(name).getCo
 function formLogicSource() { return visibleSections.toString(); }
 
 function brandOf_(s) {
-  function font(k, d) { var v = String(s[k] || '').trim(); return /^[A-Za-z0-9 ]{2,40}$/.test(v) ? v : d; }
   return {
     headerText: String(s['Brand header text'] || 'Communications').slice(0, 80),
     headerColor: color_(s['Brand header color'], '#00b5e2'),
     headerTextColor: color_(s['Brand header text color'], '#ffffff'),
-    accent: color_(s['Brand accent color'], '#00b5e2'),
-    font: font('Brand font', 'Georgia'),
-    headerFont: font('Brand header font', 'Montserrat')
+    accent: color_(s['Brand accent color'], '#00b5e2')
   };
 }
 
@@ -2816,6 +2811,7 @@ function apiBootstrap() {
     sprintCap: Number(s['Sprint cap per year']) || 0,
     includedRounds: Number(s['Included revision rounds']) || 0,
     designerName: (roleHolder_(ROLES.DESIGNER, d.people) || {}).name || 'Designer',
+    contact: (function (p) { return p ? { name: p.name, email: p.email } : {}; })(roleHolder_(ROLES.ADMIN, d.people)),
     ministries: splitList_(s['Ministries']),
     forms: { request: formWithMinistries_(s), feedback: FORMS.feedback, change: FORMS.change },
     people: d.user.isAdmin ? d.people.map(clean_) : [],
@@ -2943,9 +2939,10 @@ function apiCalendar(month) {
 function apiAdminData() {
   var user = currentUser_();
   assertAdmin_(user);
+  var retired = ['Brand font', 'Brand header font']; // the app now uses one plain system font
   var values = sheet_(TABLES.SETTINGS).getDataRange().getValues().slice(1).map(function (r) {
     return { key: String(r[0]), value: String(r[1]), help: String(r[2] || '') };
-  }).filter(function (x) { return x.key; });
+  }).filter(function (x) { return x.key && retired.indexOf(x.key) < 0; });
   return {
     settings: values,
     people: readTable_(TABLES.PEOPLE).map(clean_),

@@ -13,11 +13,11 @@ var FORMS = {
       {
         "pageId": "",
         "title": "Calvary Communications & Design Request",
-        "help": "One form for every communications and design request. Every request is reviewed, assigned a tier, and scheduled. Remember our rule: One Story + One Next Step.\n\nHow much time we need for Promoting an event or ministry: \nLevel 1 Ministry/Event: At least 12 weeks out\nLevel 2 Ministry/Event: At least 5-7 weeks out\nLevel 3 Ministry/Event: At least 5-7 weeks out\nLevel 4 Ministry/Event: At least 3 weeks out\nSermon series: At least 10 weeks before the series starts.\nGraphic design only: At least 3 weeks before you need the final design.\nNeed it sooner? Submit anyway and say comment that in the form. We will do our best, but rushed requests may get a lighter plan or unable to fulfill request.",
+        "help": "Tell us what you need promoted or designed. The communications team reviews every request and follows up with you. Our rule: one story and one next step.\n\nHow much time we need for Promoting an event or ministry: \nLevel 1 Ministry/Event: At least 12 weeks out\nLevel 2 Ministry/Event: At least 5-7 weeks out\nLevel 3 Ministry/Event: At least 5-7 weeks out\nLevel 4 Ministry/Event: At least 3 weeks out\nSermon series: At least 10 weeks before the series starts.\nGraphic design only: At least 3 weeks before you need the final design.\nNeed it sooner? Submit anyway and say comment that in the form. We will do our best, but rushed requests may get a lighter plan or unable to fulfill request.",
         "items": [
           {
             "id": "ministry",
-            "title": "Ministry / department",
+            "title": "Your ministry",
             "help": "",
             "kind": "dropdown",
             "required": true,
@@ -259,7 +259,7 @@ var FORMS = {
       },
       {
         "pageId": "graphic-design-only",
-        "title": "Graphic design only",
+        "title": "Graphic design",
         "help": "Design requests only. No communications plan, timeline, or promotion will be created.",
         "items": [
           {
@@ -378,12 +378,12 @@ var FORMS = {
       },
       {
         "pageId": "audience-the-ask",
-        "title": "Audience & the ask",
+        "title": "Who it is for",
         "help": "",
         "items": [
           {
             "id": "promo.title",
-            "title": "Event or initiative name",
+            "title": "Name of the event or ministry",
             "help": "",
             "kind": "short",
             "required": true
@@ -412,7 +412,7 @@ var FORMS = {
           {
             "id": "promo.reach",
             "title": "How much of the church is this relevant to?",
-            "help": "Count everyone it touches: kids + parents + volunteers all count. Be honest; the 50% Rule decides how big the push is.",
+            "help": "Count everyone it touches: kids, parents and volunteers all count. This helps us decide how much to promote it.",
             "kind": "radio",
             "required": true,
             "choices": [
@@ -432,7 +432,7 @@ var FORMS = {
           },
           {
             "id": "promo.bridge",
-            "title": "Is this a \"bridge\" event designed to invite first-time guests or the community?",
+            "title": "Is this event meant to invite guests or people from the community?",
             "help": "",
             "kind": "radio",
             "required": true,
@@ -490,13 +490,13 @@ var FORMS = {
       },
       {
         "pageId": "dates-details",
-        "title": "Dates & details",
+        "title": "Date and details",
         "help": "",
         "items": [
           {
             "id": "promo.eventDate",
             "title": "Event / launch date",
-            "help": "Event day, or the day sign-ups close / the launch happens.",
+            "help": "The day of the event, or the day sign-ups close.",
             "kind": "date",
             "required": true
           },
@@ -509,7 +509,7 @@ var FORMS = {
           },
           {
             "id": "promo.registration",
-            "title": "Does this need registration in PCO / Church Center?",
+            "title": "Do people need to sign up in Church Center (Planning Center)?",
             "help": "",
             "kind": "radio",
             "required": true,
@@ -562,7 +562,7 @@ var FORMS = {
       },
       {
         "pageId": "design-details",
-        "title": "Design details",
+        "title": "Design",
         "help": "",
         "items": [
           {
@@ -613,7 +613,7 @@ var FORMS = {
       },
       {
         "pageId": "last-thing",
-        "title": "Last thing",
+        "title": "Anything else?",
         "help": "",
         "items": [
           {

@@ -34,8 +34,8 @@ function color_(v, fallback) { return /^#[0-9a-f]{3,8}$/i.test(String(v || '').t
 function wrapEmail_(inner, s) {
   var head = color_(s['Brand header color'], '#00b5e2');
   var headInk = color_(s['Brand header text color'], '#ffffff');
-  return '<div style="font-family:Georgia,serif;font-size:15px;color:#1d2733;max-width:640px">' +
-    '<div style="background:' + head + ';color:' + headInk + ';padding:16px 20px;border-radius:8px 8px 0 0;font:700 17px Helvetica,Arial,sans-serif">' +
+  return '<div style="font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.5;color:#1f2933;max-width:640px">' +
+    '<div style="background:' + head + ';color:' + headInk + ';padding:16px 20px;border-radius:8px 8px 0 0;font-weight:700;font-size:17px">' +
     esc_(s['Brand header text'] || 'Communications') + '</div>' +
     '<div style="border:1px solid #dfe4ea;border-top:0;padding:20px;border-radius:0 0 8px 8px">' + inner + '</div>' +
     (s['Brand footer text'] ? '<p style="font-size:12px;color:#66727f;text-align:center">' + esc_(s['Brand footer text']) + '</p>' : '') + '</div>';
@@ -44,7 +44,7 @@ function wrapEmail_(inner, s) {
 function button_(href, label, s) {
   if (!href) return '';
   return '<p style="margin:20px 0"><a href="' + esc_(href) + '" style="background:' + color_(s['Brand accent color'], '#00b5e2') +
-    ';color:#fff;padding:11px 18px;border-radius:6px;text-decoration:none;display:inline-block;font:600 14px Helvetica,Arial,sans-serif">' + esc_(label) + '</a></p>';
+    ';color:#fff;padding:11px 18px;border-radius:6px;text-decoration:none;display:inline-block;font-weight:600;font-size:14px">' + esc_(label) + '</a></p>';
 }
 
 function rows_(pairs) {
@@ -93,7 +93,7 @@ function notifyReviewed_(r, s, people) {
       subject: 'Approved: ' + r.title + ' — ' + r.tier,
       html: '<p>Your request is approved as <b>' + esc_(r.tier) + '</b> (' + esc_(r.mode) + ').</p>' +
         (r.messageToRequester ? '<p>' + escBr_(r.messageToRequester) + '</p>' : '') +
-        (mine.length ? '<h3 style="font:600 15px Helvetica,Arial">Your part</h3>' + taskTable_(mine) : '') +
+        (mine.length ? '<h3 style="font-size:16px;font-weight:600">Your part</h3>' + taskTable_(mine) : '') +
         button_(appLink_(r.requestId), 'See the full plan', s)
     });
     if (/^yes/i.test(r.needsDesign)) sendBrief_(r, tasks, s, people);
@@ -127,8 +127,8 @@ function sendBrief_(r, tasks, s, people) {
     subject: 'Design brief: ' + r.title + ' (' + r.tier + ')' + (mine.length ? ' — first draft ' + prettyIso(mine[0].dueDate) : ''),
     html: '<p>Hi ' + esc_(String(d.name).split(' ')[0]) + ', here is a new design brief. Reply to reach ' + esc_(r.requester) + ' directly.</p>' +
       (r.flags ? '<p style="background:#fff3dd;color:#9a5b00;padding:10px 12px;border-radius:6px">' + esc_(r.flags) + '</p>' : '') +
-      '<h3 style="font:600 15px Helvetica,Arial">Your deadlines</h3>' + taskTable_(mine) +
-      '<h3 style="font:600 15px Helvetica,Arial">The brief</h3>' +
+      '<h3 style="font-size:16px;font-weight:600">Your deadlines</h3>' + taskTable_(mine) +
+      '<h3 style="font-size:16px;font-weight:600">The brief</h3>' +
       rows_([['Request', r.title + ' (' + r.requestId + ')'], ['Requested by', r.requester], ['Ministry', r.ministry], ['Tier', r.tier + ' · ' + r.mode],
         ['Date', prettyIso(r.eventDate)], ['Who for', r.whoFor], ['Big idea', r.bigIdea], ['Scripture', r.scripture],
         ['Weeks', r.seriesWeeks], ['Weekly titles', r.weeklyTitles], ['Story', r.story],
@@ -251,8 +251,8 @@ function sendWeeklyDigest() {
       to: email,
       subject: 'Your communications tasks this week' + (overdue.length ? ' (' + overdue.length + ' overdue)' : ''),
       html: '<p>Good morning ' + esc_(String(nameOf_(email, people)).split(' ')[0]) + '!</p>' +
-        (overdue.length ? '<h3 style="font:600 15px Helvetica,Arial;color:#c0392b">Overdue</h3>' + taskTable_(overdue) : '') +
-        (week.length ? '<h3 style="font:600 15px Helvetica,Arial">Due this week</h3>' + taskTable_(week) : '') +
+        (overdue.length ? '<h3 style="font-size:16px;font-weight:600;color:#c0392b">Overdue</h3>' + taskTable_(overdue) : '') +
+        (week.length ? '<h3 style="font-size:16px;font-weight:600">Due this week</h3>' + taskTable_(week) : '') +
         button_(appLink_() + '?view=tasks', 'Open my tasks', s)
     });
   });

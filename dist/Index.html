@@ -3,275 +3,334 @@
 <head>
   <base target="_top">
   <meta charset="utf-8">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=<?= brand.headerFont.replace(/ /g, '+') ?>:wght@500;600;700&display=swap" rel="stylesheet">
   <style>
     :root {
       --brand: <?= brand.headerColor ?>;
-      --brand-ink: <?= brand.headerTextColor ?>;
       --accent: <?= brand.accent ?>;
-      --body-font: "<?= brand.font ?>", Georgia, serif;
-      --head-font: "<?= brand.headerFont ?>", -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
     }
   </style>
   <style>
+  /* Plain, calm UI: one system font, neutral greys, the church's brand color
+     only for the primary action, links and the header accent. */
   :root {
-    --ink: #1d2733; --muted: #66727f; --line: #dfe4ea; --bg: #f3f6f8; --card: #fff;
-    --red: #c0392b; --red-bg: #fdecea; --green: #1e7f46; --green-bg: #e5f4ea; --amber: #9a5b00; --amber-bg: #fff3dd;
-    --blue-bg: #e6f7fc;
-    --t1: #7b2cbf; --t2: #1f6fd1; --t3: #0f9d7a; --t4: #d17a00; --ts: #c2185b; --td: #5c6b7a;
+    --ink: #1f2933;
+    --muted: #5f6b76;
+    --faint: #8a949d;
+    --line: #e1e5e9;
+    --bg: #f6f7f8;
+    --card: #ffffff;
+    --hover: #f9fafb;
+    --ok: #1d7044;
+    --ok-bg: #eaf5ee;
+    --warn: #8a5a00;
+    --warn-bg: #fdf4e3;
+    --bad: #b42318;
+    --bad-bg: #fdecea;
+    --info-bg: #eef6fa;
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    /* calendar level colors (muted) */
+    --t1: #6d4aa8; --t2: #2f62b0; --t3: #2b8063; --t4: #a8661a; --ts: #a83c63; --td: #5f6b76;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; font: 15px/1.5 var(--body-font); color: var(--ink); background: var(--bg); }
-  h1, h2, h3, .tab, .brand, button, .pill, .stat .n, legend, .week-head, label, .seg { font-family: var(--head-font); }
-  h2 { margin: 0 0 4px; font-size: 20px; } h3 { margin: 0 0 10px; font-size: 16px; }
-  a { color: #0a7ea4; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; font: 16px/1.5 var(--font); color: var(--ink); background: var(--bg); }
+  h2 { font-size: 22px; line-height: 1.25; margin: 0 0 4px; font-weight: 650; text-wrap: balance; }
+  h3 { font-size: 17px; margin: 0 0 10px; font-weight: 650; }
+  p { margin: 0 0 10px; }
+  a { color: var(--accent); }
+  button, input, select, textarea { font: inherit; color: inherit; }
   .muted { color: var(--muted); }
+  :focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 2px; }
 
-  .topbar { background: var(--brand); color: var(--brand-ink); display: flex; align-items: center; gap: 14px; padding: 0 20px; flex-wrap: wrap; }
-  .brand { font-weight: 700; font-size: 17px; padding: 14px 0; letter-spacing: .01em; }
-  .tabs { display: flex; flex: 1; flex-wrap: wrap; }
-  .tab { background: none; border: 0; color: var(--brand-ink); opacity: .82; padding: 16px 11px; cursor: pointer; font-size: 14px; font-weight: 500; border-bottom: 3px solid transparent; }
-  .tab:hover { opacity: 1; }
-  .tab.active { opacity: 1; border-bottom-color: var(--brand-ink); }
-  .who { font: 12px var(--head-font); opacity: .9; }
-  .badge { background: #fff; color: var(--ink); border-radius: 10px; padding: 0 7px; font-size: 11px; margin-left: 3px; font-weight: 700; }
-  .menu-btn { display: none; background: none; border: 0; color: var(--brand-ink); font-size: 22px; cursor: pointer; margin-left: auto; }
-  @media (max-width: 760px) {
-    .menu-btn { display: block; }
-    .tabs { display: none; flex-basis: 100%; flex-direction: column; }
+  /* ---------- header ---------- */
+  /* Two rows: church name + account links, then the menu. */
+  .topbar { background: var(--card); border-bottom: 3px solid var(--brand); display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 16px;
+    padding: 0 max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px)); }
+  .brand { font-weight: 700; font-size: 17px; padding: 14px 0 6px; color: var(--ink); }
+  .tabs { display: flex; flex-wrap: wrap; gap: 2px; grid-column: 1 / -1; grid-row: 2; margin-left: -10px; }
+  .tab { background: none; border: 0; color: var(--muted); padding: 8px 10px 10px; cursor: pointer; font-size: 15px; border-bottom: 3px solid transparent; margin-bottom: -3px; }
+  .tab:hover { color: var(--ink); }
+  .tab.active { color: var(--ink); font-weight: 600; border-bottom-color: var(--ink); }
+  .badge { display: inline-block; min-width: 20px; padding: 0 6px; margin-left: 4px; border-radius: 10px; background: var(--ink); color: #fff; font-size: 12px; line-height: 20px; text-align: center; font-weight: 600; }
+  .who { font-size: 14px; color: var(--muted); display: flex; gap: 14px; align-items: center; padding-top: 8px; }
+  .link-ink { background: none; border: 0; color: var(--muted); text-decoration: underline; cursor: pointer; padding: 0; font-size: 14px; }
+  .menu-btn { display: none; background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 6px 12px; font-size: 15px; cursor: pointer; }
+  @media (max-width: 820px) {
+    .brand { padding: 14px 0; }
+    .menu-btn { display: block; grid-column: 2; grid-row: 1; }
+    .tabs { display: none; flex-direction: column; padding-bottom: 8px; margin-left: 0; }
     .tabs.open { display: flex; }
-    .tab { text-align: left; padding: 10px 4px; border-bottom: 0; }
-    .who { display: none; }
+    .tab { text-align: left; padding: 11px 4px; border-bottom: 0; margin: 0; }
+    .tab.active { border-bottom: 0; text-decoration: underline; }
+    .who { display: none; grid-column: 1 / -1; grid-row: 3; padding: 4px 0 14px; }
+    .tabs.open + .who { display: flex; }
   }
+  body.signed-out .tabs, body.signed-out .who, body.signed-out .menu-btn { display: none; }
 
-  main { max-width: 1180px; margin: 0 auto; padding: 20px 16px 60px; }
-  .view { display: none; } .view.active { display: block; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+  /* ---------- layout ---------- */
+  main { max-width: 1120px; margin: 0 auto; padding: 24px max(16px, env(safe-area-inset-right, 0px)) 64px max(16px, env(safe-area-inset-left, 0px)); }
+  .view { display: none; }
+  .view.active { display: block; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 20px; margin-bottom: 16px; min-width: 0; }
   .card-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
-  .card-head > input, .card-head > select { width: 280px; max-width: 100%; margin: 0; }
-  .layout-2col { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+  .card-head h2, .card-head h3 { margin: 0; }
+  .page-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+  .page-head p { margin: 4px 0 0; }
+  .layout-2col { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 16px; align-items: start; }
   .sticky { position: sticky; top: 16px; }
-  @media (max-width: 900px) { .layout-2col { grid-template-columns: 1fr; } .sticky { position: static; } }
-
-  /* stats */
-  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 16px; }
-  .stat { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
-  .stat .n { font-size: 28px; font-weight: 700; line-height: 1.1; }
-  .stat .l { font-size: 13px; color: var(--muted); }
-  .stat.warn .n { color: var(--red); }
   .home-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-  @media (max-width: 900px) { .home-grid { grid-template-columns: 1fr; } }
+  @media (max-width: 900px) { .layout-2col, .home-grid { grid-template-columns: 1fr; } .sticky { position: static; } }
 
-  /* form */
-  .form-intro { white-space: pre-wrap; color: var(--muted); font-size: 14px; margin: 4px 0 8px; }
-  fieldset { border: 0; border-top: 1px solid var(--line); margin: 20px 0 0; padding: 16px 0 0; min-width: 0; }
-  fieldset:first-of-type { border-top: 0; margin-top: 4px; padding-top: 0; }
-  legend { font-weight: 700; font-size: 16px; padding-right: 8px; }
-  .section-help { color: var(--muted); font-size: 14px; margin: 0 0 12px; white-space: pre-wrap; }
-  .q { margin-bottom: 16px; }
-  .q > .qt { display: block; font: 600 14px var(--head-font); margin-bottom: 4px; }
-  .q .req { color: var(--red); }
-  .q .qh { font-size: 13px; color: var(--muted); margin: -2px 0 6px; white-space: pre-wrap; }
-  .q .qh.long { max-height: 3.2em; overflow: hidden; cursor: pointer; position: relative; }
-  .q .qh.long::after { content: "… more"; position: absolute; right: 0; bottom: 0; background: #fff; color: #0a7ea4; padding-left: 4px; }
-  .q .qh.long.open { max-height: none; } .q .qh.long.open::after { display: none; }
-  input, select, textarea { display: block; width: 100%; padding: 9px 11px; border: 1px solid var(--line); border-radius: 8px; font: 15px var(--body-font); background: #fff; color: var(--ink); }
-  input[readonly] { background: #f5f7f9; color: var(--muted); }
-  input[type=checkbox], input[type=radio] { display: inline; width: auto; margin: 0; accent-color: var(--accent); }
-  input:focus, select:focus, textarea:focus { outline: 2px solid color-mix(in srgb, var(--accent) 35%, transparent); border-color: var(--accent); }
+  /* ---------- buttons ---------- */
+  button.primary, a.primary { background: var(--accent); color: #fff; border: 0; padding: 11px 18px; border-radius: 6px; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-block; }
+  button.primary:hover { filter: brightness(.95); }
+  button.secondary, a.secondary { background: var(--card); color: var(--ink); border: 1px solid #c9d0d6; padding: 10px 16px; border-radius: 6px; font-weight: 500; cursor: pointer; text-decoration: none; display: inline-block; }
+  button.secondary:hover, a.secondary:hover { background: var(--hover); }
+  button.danger { background: var(--card); color: var(--bad); border: 1px solid #ecc4bf; padding: 10px 16px; border-radius: 6px; font-weight: 500; cursor: pointer; }
+  button.small { padding: 6px 12px; font-size: 14px; }
+  button:disabled { opacity: .55; cursor: default; }
+  button.link { background: none; border: 0; color: var(--accent); cursor: pointer; padding: 0; text-decoration: underline; }
+  .back { margin-bottom: 14px; }
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; align-items: center; }
+  .actions { margin-top: 22px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .seg { display: inline-flex; border: 1px solid #c9d0d6; border-radius: 6px; overflow: hidden; }
+  .seg button { background: var(--card); border: 0; border-left: 1px solid #c9d0d6; padding: 7px 14px; font-size: 14px; cursor: pointer; }
+  .seg button:first-child { border-left: 0; }
+  .seg button.on { background: var(--ink); color: #fff; }
+
+  /* ---------- messages ---------- */
+  .notice { padding: 12px 14px; border-radius: 6px; margin-bottom: 16px; white-space: pre-wrap; border: 1px solid transparent; }
+  .notice.ok { background: var(--ok-bg); color: var(--ok); border-color: #cfe7d7; }
+  .notice.err { background: var(--bad-bg); color: var(--bad); border-color: #f2cbc6; }
+  .notice.warn { background: var(--warn-bg); color: var(--warn); border-color: #f1dfb8; }
+  .notice.info { background: var(--info-bg); color: var(--ink); border-color: #d6e7f0; }
+  .empty { padding: 20px 0; color: var(--muted); }
+  .spinner { color: var(--muted); padding: 16px 0; }
+
+  /* ---------- status text ---------- */
+  .tag { display: inline-block; font-size: 13px; font-weight: 600; padding: 2px 9px; border-radius: 4px; background: #eef0f2; color: var(--muted); white-space: nowrap; }
+  .tag.ok { background: var(--ok-bg); color: var(--ok); }
+  .tag.attn { background: var(--warn-bg); color: var(--warn); }
+  .tag.bad { background: var(--bad-bg); color: var(--bad); }
+  .due { font-size: 14px; color: var(--muted); }
+  .due.late { color: var(--bad); font-weight: 600; }
+  .due.soon { color: var(--warn); font-weight: 600; }
+
+  /* ---------- lists ---------- */
+  .item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 16px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .item:last-child { border-bottom: 0; }
+  .item.clickable { cursor: pointer; }
+  .item.clickable:hover .title { text-decoration: underline; }
+  .item .title { font-weight: 600; }
+  .item .sub { font-size: 14px; color: var(--muted); }
+  .item .right { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+  .item.task { grid-template-columns: 28px minmax(0, 1fr) auto; }
+  .item.task .check { width: 20px; height: 20px; accent-color: var(--accent); cursor: pointer; margin: 0; }
+  .item.task .check:disabled { cursor: default; opacity: .35; }
+  .item.is-done .title { text-decoration: line-through; color: var(--faint); }
+  @media (max-width: 640px) {
+    .item { grid-template-columns: minmax(0, 1fr); }
+    .item .right { justify-content: flex-start; }
+    .item.task { grid-template-columns: 28px minmax(0, 1fr); }
+    .item.task > .right { grid-column: 2; }
+  }
+  .group-head { font-size: 13px; font-weight: 600; color: var(--muted); margin: 20px 0 0; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+  .filters { display: flex; gap: 8px; flex-wrap: wrap; }
+  .filters select, .filters input { width: auto; min-width: 170px; margin: 0; }
+  label.inline { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; }
+  input[type=checkbox], input[type=radio] { width: auto; accent-color: var(--accent); }
+
+  /* ---------- summary numbers (leaders) ---------- */
+  .summary { display: flex; flex-wrap: wrap; gap: 8px 28px; padding: 14px 20px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; margin-bottom: 16px; }
+  .summary div { font-size: 14px; color: var(--muted); }
+  .summary b { display: block; font-size: 22px; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .summary .warn b { color: var(--bad); }
+
+  /* ---------- request page ---------- */
+  .steps { display: flex; list-style: none; padding: 0; margin: 16px 0 4px; gap: 4px; flex-wrap: wrap; }
+  .steps li { flex: 1 1 110px; font-size: 13px; color: var(--faint); padding-top: 8px; border-top: 4px solid var(--line); }
+  .steps li.done { color: var(--muted); border-top-color: var(--ok); }
+  .steps li.now { color: var(--ink); font-weight: 600; border-top-color: var(--accent); }
+  .next { border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 6px; padding: 14px 16px; margin-top: 16px; background: var(--card); }
+  .next h3 { margin-bottom: 6px; }
+  .next p:last-child { margin-bottom: 0; }
+  .panel { border: 1px solid var(--line); border-radius: 6px; padding: 16px; margin-top: 16px; }
+  .panel h3 { margin-bottom: 8px; }
+  .panel label { display: block; font-weight: 600; font-size: 15px; margin-bottom: 12px; }
+  .panel label > select, .panel label > textarea, .panel label > input { margin-top: 6px; }
+  details.more { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 12px; }
+  details.more summary { cursor: pointer; font-weight: 600; color: var(--ink); }
+  details.more[open] summary { margin-bottom: 12px; }
+  .kv { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 8px 16px; margin: 0; }
+  .kv dt { color: var(--muted); font-size: 15px; }
+  .kv dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+  @media (max-width: 640px) { .kv { grid-template-columns: 1fr; gap: 2px; } .kv dd { margin-bottom: 10px; } }
+  .log { white-space: pre-wrap; font: inherit; font-size: 15px; background: var(--bg); border-radius: 6px; padding: 12px; margin: 0; }
+  .activity { list-style: none; margin: 0; padding: 0; }
+  .activity li { padding: 10px 0; border-bottom: 1px solid var(--line); white-space: pre-wrap; overflow-wrap: anywhere; font-size: 15px; }
+  .activity li:last-child { border-bottom: 0; }
+  .activity .when { font-size: 13px; color: var(--muted); }
+  select.assign { width: auto; max-width: 190px; padding: 6px 8px; font-size: 14px; margin: 0; }
+
+  /* schedule list */
+  .tl { list-style: none; margin: 0; padding: 0; }
+  .tl li { padding: 0 0 14px 20px; position: relative; }
+  .tl li::before { content: ""; position: absolute; left: 4px; top: 8px; width: 8px; height: 8px; border-radius: 50%; background: #c9d0d6; }
+  .tl li.done::before { background: var(--ok); }
+  .tl li.late::before { background: var(--bad); }
+  .tl li.event::before { background: var(--ink); width: 10px; height: 10px; left: 3px; }
+  .tl .date { font-size: 13px; color: var(--muted); }
+  .tl .what { font-size: 15px; }
+  .tl li.done .what { color: var(--faint); }
+  .tl .meta { font-size: 13px; color: var(--faint); }
+
+  /* ---------- forms ---------- */
+  .form-intro { white-space: pre-wrap; color: var(--muted); margin: 6px 0 4px; }
+  fieldset { border: 0; border-top: 1px solid var(--line); margin: 24px 0 0; padding: 18px 0 0; min-width: 0; }
+  fieldset:first-of-type { border-top: 0; margin-top: 6px; padding-top: 0; }
+  legend { font-weight: 650; font-size: 18px; padding-right: 8px; }
+  .section-help { color: var(--muted); margin: 0 0 14px; white-space: pre-wrap; }
+  .q { margin-bottom: 20px; }
+  .q > .qt { display: block; font-weight: 600; margin-bottom: 6px; }
+  .q .req { color: var(--muted); font-weight: 400; font-size: 14px; }
+  .q .qh { font-size: 14px; color: var(--muted); margin: -2px 0 8px; white-space: pre-wrap; }
+  .q .qh.long { max-height: 3.1em; overflow: hidden; cursor: pointer; position: relative; }
+  .q .qh.long::after { content: "Show more"; position: absolute; right: 0; bottom: 0; background: var(--card); color: var(--accent); padding-left: 6px; text-decoration: underline; }
+  .q .qh.long.open { max-height: none; }
+  .q .qh.long.open::after { display: none; }
+  input, select, textarea { display: block; width: 100%; padding: 10px 12px; border: 1px solid #c9d0d6; border-radius: 6px; background: var(--card); }
+  input[readonly] { background: var(--bg); color: var(--muted); }
   .opts { display: grid; gap: 6px; }
-  .opts.grid { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
-  .opt { display: flex; align-items: flex-start; gap: 9px; border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; cursor: pointer; font: 14px var(--body-font); }
-  .opt input { margin-top: 3px; }
-  .opt:has(input:checked) { border-color: var(--accent); background: var(--blue-bg); }
-  .q.invalid input, .q.invalid select, .q.invalid textarea, .q.invalid .opt { border-color: var(--red); }
-  .weeks { font-size: 13px; margin-top: 4px; }
-  .actions { margin-top: 22px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-  label.inline { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
+  .opts.grid { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+  .opt { display: flex; align-items: flex-start; gap: 10px; border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; cursor: pointer; }
+  .opt input { margin-top: 4px; flex: none; }
+  .opt:has(input:checked) { border-color: var(--accent); background: var(--info-bg); }
+  .q.invalid input, .q.invalid select, .q.invalid textarea, .q.invalid .opt { border-color: var(--bad); }
+  .q.invalid > .qt::after { content: " Please answer this."; color: var(--bad); font-weight: 400; font-size: 14px; }
+  .weeks { font-size: 14px; margin-top: 6px; }
+  .howto ol { padding-left: 20px; margin: 0 0 14px; }
+  .howto li { margin-bottom: 8px; }
+  table.runway { width: 100%; border-collapse: collapse; font-size: 15px; margin: 6px 0 10px; }
+  table.runway td { padding: 6px 0; border-bottom: 1px solid var(--line); }
+  table.runway td:last-child { text-align: right; font-weight: 600; }
+  .profile { max-width: 520px; margin: 32px auto; }
 
-  button.primary { background: var(--accent); color: #fff; border: 0; padding: 11px 20px; border-radius: 8px; font-size: 15px; font-weight: 600; cursor: pointer; }
-  button.primary:disabled { opacity: .55; cursor: wait; }
-  button.secondary, a.secondary { background: #fff; color: var(--ink); border: 1px solid var(--line); padding: 9px 16px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; }
-  a.secondary { text-decoration: none; display: inline-block; font-family: var(--head-font); }
-  button.link { background: none; border: 0; color: #0a7ea4; cursor: pointer; font-size: 14px; padding: 0 0 12px; }
-  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
-  .seg button { background: #fff; border: 0; padding: 7px 12px; font-size: 13px; cursor: pointer; }
-  .seg button.on { background: var(--accent); color: #fff; }
-
-  .guide table.runway { width: 100%; border-collapse: collapse; font-size: 14px; margin: 8px 0; }
-  .guide td { padding: 5px 0; border-bottom: 1px solid var(--line); } .guide td:last-child { text-align: right; font-weight: 600; }
-
-  .notice { padding: 12px 14px; border-radius: 10px; margin-bottom: 16px; white-space: pre-wrap; }
-  .notice.ok { background: var(--green-bg); color: var(--green); }
-  .notice.err { background: var(--red-bg); color: #8e2a20; }
-  .notice.warn { background: var(--amber-bg); color: var(--amber); }
-  .notice.info { background: var(--blue-bg); color: #0b5a73; }
-
-  .pill { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 10px; background: #eef1f4; color: var(--muted); white-space: nowrap; }
-  .pill.overdue { background: var(--red-bg); color: var(--red); }
-  .pill.soon { background: var(--amber-bg); color: var(--amber); }
-  .pill.ok { background: var(--green-bg); color: var(--green); }
-  .pill.flag { background: var(--red-bg); color: var(--red); }
-  .pill.blue { background: var(--blue-bg); color: #0b5a73; }
-  .tier { color: #fff; }
+  /* ---------- calendar ---------- */
+  .cal-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+  .cal-wrap { overflow-x: auto; }
+  .cal { display: grid; grid-template-columns: repeat(7, minmax(84px, 1fr)); border-top: 1px solid var(--line); border-left: 1px solid var(--line); min-width: 600px; }
+  .cal .dow { font-size: 13px; font-weight: 600; color: var(--muted); padding: 6px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: var(--bg); }
+  .cal .day { min-height: 92px; padding: 4px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); font-size: 13px; }
+  .cal .day.out { background: var(--bg); color: var(--faint); }
+  .cal .day.today .num { background: var(--ink); color: #fff; border-radius: 4px; padding: 0 5px; }
+  .cal .num { font-size: 13px; font-weight: 600; display: inline-block; margin-bottom: 3px; }
+  .cal .ev { display: block; width: 100%; text-align: left; color: #fff; border: 0; border-radius: 3px; padding: 2px 5px; margin-bottom: 2px; font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+  .cal .ev.pending { opacity: .55; }
+  .cal .ev.sprint { background: #ece6f5 !important; color: var(--t1); }
   .tier.l1 { background: var(--t1); } .tier.l2 { background: var(--t2); } .tier.l3 { background: var(--t3); }
   .tier.l4 { background: var(--t4); } .tier.series { background: var(--ts); } .tier.design { background: var(--td); }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 12px; font-size: 13px; color: var(--muted); }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 2px; }
 
-  .item { display: grid; grid-template-columns: 150px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 4px; border-bottom: 1px solid var(--line); }
-  .item:last-child { border-bottom: 0; }
-  .item .title { font: 600 15px var(--head-font); }
-  .item .sub { font-size: 13px; color: var(--muted); }
-  .item.clickable { cursor: pointer; } .item.clickable:hover { background: #f8fafb; }
-  .item.is-done .title { text-decoration: line-through; color: var(--muted); }
-  .item .right { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
-  .home-grid .item { grid-template-columns: 140px minmax(0, 1fr); }
-  .home-grid .item .right { grid-column: 2; justify-content: flex-start; }
-  .progress { height: 6px; background: #eef1f4; border-radius: 3px; overflow: hidden; width: 140px; margin-top: 6px; }
-  .progress > div { height: 100%; background: var(--accent); }
-  .week-head { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 18px 0 2px; font-weight: 700; }
-  .empty { padding: 28px; text-align: center; color: var(--muted); }
-  .spinner { color: var(--muted); padding: 20px 0; }
-  @media (max-width: 640px) { .item { grid-template-columns: 1fr; } .item .right { justify-content: flex-start; } }
+  /* ---------- admin ---------- */
+  table.people { width: 100%; border-collapse: collapse; font-size: 15px; }
+  table.people th { text-align: left; font-size: 13px; color: var(--muted); font-weight: 600; padding: 6px; border-bottom: 1px solid var(--line); }
+  table.people td { padding: 6px; border-bottom: 1px solid var(--line); }
+  table.people input, table.people select { padding: 7px 9px; font-size: 15px; }
+  .settings-grid { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 12px 16px; align-items: start; }
+  .settings-grid .k { font-weight: 600; font-size: 15px; padding-top: 10px; }
+  .settings-grid .h { font-size: 13px; color: var(--muted); margin-top: 4px; }
+  @media (max-width: 640px) { .settings-grid { grid-template-columns: 1fr; } }
 
-  .kv { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 7px 14px; margin: 0; }
-  .kv dt { color: var(--muted); font: 13px var(--head-font); padding-top: 2px; } .kv dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-  @media (max-width: 640px) { .kv { grid-template-columns: 1fr; } .kv dd { margin-bottom: 6px; } }
-  .log { white-space: pre-wrap; font-size: 14px; background: #f7f9fa; border-radius: 8px; padding: 12px; margin: 0; }
-  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
-
-  .tl { list-style: none; margin: 0; padding: 0; }
-  .tl li { position: relative; padding: 0 0 14px 22px; }
-  .tl li::before { content: ""; position: absolute; left: 5px; top: 6px; bottom: -6px; width: 2px; background: var(--line); }
-  .tl li:last-child::before { display: none; }
-  .tl li::after { content: ""; position: absolute; left: 0; top: 5px; width: 12px; height: 12px; border-radius: 50%; background: #fff; border: 2px solid var(--accent); }
-  .tl li.done::after { background: var(--green); border-color: var(--green); }
-  .tl li.late::after { border-color: var(--red); }
-  .tl li.event::after { background: var(--ink); border-color: var(--ink); }
-  .tl .date { font: 600 12px var(--head-font); color: var(--muted); }
-  .tl .what { font-size: 14px; }
-  .tl li.done .what { color: var(--muted); }
-  .tl .meta { font-size: 12px; color: var(--muted); }
-
-  .modal { position: fixed; inset: 0; background: rgba(20, 30, 40, .45); display: flex; align-items: flex-start; justify-content: center; padding: 40px 16px; overflow: auto; z-index: 10; }
+  /* ---------- dialog ---------- */
+  .modal { position: fixed; inset: 0; background: rgba(31, 41, 51, .45); display: flex; align-items: flex-start; justify-content: center; padding: 40px 16px; overflow: auto; z-index: 10; }
   .modal[hidden] { display: none; }
   .modal-box { width: 100%; max-width: 640px; position: relative; }
-  .modal-x { position: absolute; right: 12px; top: 8px; background: none; border: 0; font-size: 26px; cursor: pointer; color: var(--muted); }
-  /* v2 additions */
-  .filters { display: flex; gap: 8px; flex-wrap: wrap; }
-  .filters select, .filters input { width: auto; min-width: 160px; margin: 0; }
-  .item.task { grid-template-columns: 28px 150px minmax(0, 1fr) auto; }
-  .item.task .check { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; }
-  .item.task .check:disabled { cursor: not-allowed; opacity: .4; }
-  @media (max-width: 640px) { .item.task { grid-template-columns: 28px minmax(0, 1fr); } .item.task > :nth-child(n+3) { grid-column: 2; } }
-  .panel { border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin-top: 16px; background: #fbfcfd; }
-  .panel.attn { border-color: var(--accent); background: var(--blue-bg); }
-  .panel h3 { margin-bottom: 8px; }
-  .panel .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-  @media (max-width: 640px) { .panel .row2 { grid-template-columns: 1fr; } }
-  .panel label { display: block; font: 600 13px var(--head-font); margin-bottom: 10px; }
-  .panel label > select, .panel label > textarea, .panel label > input { margin-top: 4px; }
-  button.danger { background: #fff; color: var(--red); border: 1px solid #f0c2bd; padding: 9px 16px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; }
-  .activity { list-style: none; margin: 0; padding: 0; font-size: 14px; }
-  .activity li { padding: 8px 0; border-bottom: 1px solid var(--line); white-space: pre-wrap; overflow-wrap: anywhere; }
-  .activity li:last-child { border-bottom: 0; }
-  .activity .when { font: 600 12px var(--head-font); color: var(--muted); }
-  .home-grid .item.task { grid-template-columns: 28px 140px minmax(0, 1fr); }
-  .home-grid .item.task .right { grid-column: 3; }
-  @media (max-width: 640px) { .home-grid .item.task { grid-template-columns: 28px minmax(0, 1fr); } .home-grid .item.task > :nth-child(n+3) { grid-column: 2; } .home-grid .item.task .right { justify-content: flex-start; } }
-  body.signed-out .tabs, body.signed-out .who, body.signed-out .menu-btn { display: none; }
-  .link-ink { background: none; border: 0; color: inherit; opacity: .85; font: 12px var(--head-font); text-decoration: underline; cursor: pointer; padding: 0 0 0 6px; }
-  select.assign { width: auto; max-width: 180px; padding: 5px 8px; font-size: 13px; margin: 0; }
-  .profile { max-width: 520px; margin: 30px auto; }
-
-  .cal-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
-  .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-top: 1px solid var(--line); border-left: 1px solid var(--line); }
-  .cal .dow { font: 600 12px var(--head-font); color: var(--muted); padding: 6px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: #f7f9fa; }
-  .cal .day { min-height: 96px; padding: 4px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); font-size: 12px; }
-  .cal .day.out { background: #fafbfc; color: #b3bcc5; }
-  .cal .day.today .num { background: var(--accent); color: #fff; border-radius: 10px; padding: 0 6px; }
-  .cal .num { font: 600 12px var(--head-font); display: inline-block; margin-bottom: 3px; }
-  .cal .ev { display: block; color: #fff; border-radius: 4px; padding: 2px 5px; margin-bottom: 2px; font: 600 11px var(--head-font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; border: 0; width: 100%; text-align: left; }
-  .cal .ev.pending { opacity: .55; font-style: italic; }
-  .cal .ev.sprint { background: repeating-linear-gradient(45deg, #e9dcf7, #e9dcf7 6px, #f4ecfb 6px, #f4ecfb 12px) !important; color: var(--t1); }
-  .legend { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; font-size: 12px; }
-  @media (max-width: 640px) { .cal .day { min-height: 64px; } .cal .ev { font-size: 10px; } }
-
-  table.people { width: 100%; border-collapse: collapse; font-size: 14px; }
-  table.people th { text-align: left; font: 600 12px var(--head-font); color: var(--muted); padding: 6px; border-bottom: 1px solid var(--line); }
-  table.people td { padding: 6px; border-bottom: 1px solid var(--line); }
-  table.people input, table.people select { padding: 6px 8px; font-size: 14px; }
-  .settings-grid { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 10px 16px; align-items: start; }
-  .settings-grid .k { font: 600 13px var(--head-font); padding-top: 9px; }
-  .settings-grid .h { font-size: 12px; color: var(--muted); margin-top: 3px; }
-  @media (max-width: 640px) { .settings-grid { grid-template-columns: 1fr; } }
+  .modal-x { position: absolute; right: 12px; top: 12px; }
+  .help h3 { margin-top: 18px; }
+  .help ol, .help ul { padding-left: 20px; }
+  .help li { margin-bottom: 6px; }
 </style>
 </head>
 <body>
   <header class="topbar">
     <div class="brand"><?= brand.headerText ?></div>
-    <button class="menu-btn" id="menuBtn" aria-label="Menu">☰</button>
-    <nav class="tabs" id="tabs">
-      <button class="tab active" data-view="home">Home</button>
-      <button class="tab" data-view="new">New Request</button>
-      <button class="tab" data-view="tasks">My Tasks <span class="badge" id="taskBadge" hidden></span></button>
-      <button class="tab" data-view="mine">My Requests</button>
-      <button class="tab" data-view="design" data-role="design" hidden>Design Queue</button>
-      <button class="tab" data-view="calendar">Calendar</button>
-      <button class="tab" data-view="all">All Requests</button>
-      <button class="tab" data-view="timeline">Timeline</button>
-      <button class="tab" data-view="admin" data-role="admin" hidden>Admin</button>
+    <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="tabs">Menu</button>
+    <nav class="tabs" id="tabs" aria-label="Main">
+      <button class="tab active" data-view="home" type="button">Home</button>
+      <button class="tab" data-view="new" type="button">Submit a request</button>
+      <button class="tab" data-view="tasks" type="button">My tasks <span class="badge" id="taskBadge" hidden></span></button>
+      <button class="tab" data-view="mine" type="button">My requests</button>
+      <button class="tab" data-view="calendar" type="button">Calendar</button>
+      <button class="tab" data-view="design" data-role="design" type="button" hidden>Design work</button>
+      <button class="tab" data-view="all" data-role="lead" type="button" hidden>All requests</button>
+      <button class="tab" data-view="timeline" data-role="lead" type="button" hidden>Team tasks</button>
+      <button class="tab" data-view="admin" data-role="admin" type="button" hidden>Settings</button>
     </nav>
-    <div class="who"><span id="who"></span> <button class="link-ink" id="signOut" type="button">Sign out</button></div>
+    <div class="who">
+      <button class="link-ink" id="helpBtn" type="button">How it works</button>
+      <span id="who"></span>
+      <button class="link-ink" id="signOut" type="button">Sign out</button>
+    </div>
   </header>
 
   <main>
-    <div id="notice" class="notice" hidden></div>
+    <div id="notice" class="notice" role="status" hidden></div>
     <section class="view" id="view-login"><div id="login"></div></section>
     <section class="view active" id="view-home"><div id="home"><div class="spinner">Loading…</div></div></section>
     <section class="view" id="view-new"><div id="newRequest"></div></section>
     <section class="view" id="view-tasks">
-      <div class="card">
-        <div class="card-head"><h2>My tasks</h2><label class="inline"><input type="checkbox" id="showDone"> Show completed</label></div>
-        <div id="taskList"></div>
+      <div class="page-head">
+        <div><h2>My tasks</h2><p class="muted">Things assigned to you. Check each one off when it's done.</p></div>
+        <label class="inline"><input type="checkbox" id="showDone"> Show finished tasks</label>
       </div>
+      <div class="card"><div id="taskList"></div></div>
     </section>
-    <section class="view" id="view-mine"><div class="card"><div class="card-head"><h2>My requests</h2></div><div id="mineList"></div></div></section>
+    <section class="view" id="view-mine">
+      <div class="page-head"><div><h2>My requests</h2><p class="muted">Everything you've submitted. Open one to see where it stands.</p></div></div>
+      <div class="card"><div id="mineList"></div></div>
+    </section>
     <section class="view" id="view-design">
-      <div class="card">
-        <div class="card-head">
-          <h2>Design queue</h2>
-          <div class="seg" id="designFilter"><button data-f="" class="on">All</button><button data-f="designer" id="designerFilterBtn">Designer</button><button data-f="in-house">In-house</button></div>
-        </div>
-        <div id="designList"></div>
+      <div class="page-head">
+        <div><h2>Design work</h2><p class="muted">Requests that still need design, soonest first.</p></div>
+        <div class="seg" id="designFilter"><button data-f="" class="on" type="button">All</button><button data-f="designer" id="designerFilterBtn" type="button">Designer</button><button data-f="in-house" type="button">In-house</button></div>
       </div>
+      <div class="card"><div id="designList"></div></div>
     </section>
     <section class="view" id="view-calendar"><div class="card" id="calendar"></div></section>
     <section class="view" id="view-all">
-      <div class="card">
-        <div class="card-head">
-          <h2>All requests</h2>
-          <div class="filters">
-            <select id="allStatus"><option value="active">Active</option><option value="">Everything</option><option>Needs Review</option><option>Planned</option><option>Done</option><option>Cancelled</option><option>Declined</option></select>
-            <input type="search" id="allSearch" placeholder="Search event, ministry, person, tier…">
-          </div>
+      <div class="page-head">
+        <div><h2>All requests</h2></div>
+        <div class="filters">
+          <select id="allStatus" aria-label="Show">
+            <option value="active">Open requests</option>
+            <option value="Needs Review">Waiting for approval</option>
+            <option value="Planned">In progress</option>
+            <option value="Done">Complete</option>
+            <option value="Cancelled">Cancelled</option>
+            <option value="Declined">Not approved</option>
+            <option value="">Everything</option>
+          </select>
+          <input type="search" id="allSearch" placeholder="Search by event, ministry or person" aria-label="Search">
         </div>
-        <div id="allList"></div>
       </div>
+      <div class="card"><div id="allList"></div></div>
     </section>
     <section class="view" id="view-timeline">
-      <div class="card">
-        <div class="card-head"><h2>Team timeline</h2><select id="personFilter"><option value="">Everyone</option></select></div>
-        <div id="timelineList"></div>
+      <div class="page-head">
+        <div><h2>Team tasks</h2><p class="muted">Every open task, by week.</p></div>
+        <select id="personFilter" aria-label="Person" style="width:auto"><option value="">Everyone</option></select>
       </div>
+      <div class="card"><div id="timelineList"></div></div>
     </section>
     <section class="view" id="view-admin"><div id="admin"></div></section>
-    <section class="view" id="view-detail"><button class="link" id="backBtn">← Back</button><div id="detail"></div></section>
+    <section class="view" id="view-detail"><button class="secondary small back" id="backBtn" type="button">Back</button><div id="detail"></div></section>
   </main>
 
   <div class="modal" id="modal" hidden>
-    <div class="modal-box card">
-      <button class="modal-x" id="modalClose" aria-label="Close">×</button>
+    <div class="modal-box card" role="dialog" aria-modal="true">
+      <button class="secondary small modal-x" id="modalClose" type="button">Close</button>
       <div id="modalBody"></div>
     </div>
   </div>
@@ -405,23 +464,52 @@
     t = String(t || '').toLowerCase();
     return /level 1/.test(t) ? 'l1' : /level 2/.test(t) ? 'l2' : /level 3/.test(t) ? 'l3' : /level 4/.test(t) ? 'l4' : /series/.test(t) ? 'series' : 'design';
   }
-  function tierPill(t, provisional) {
-    return t ? el('span', { class: 'pill tier ' + tierClass(t), text: t + (provisional ? '?' : ''), title: provisional ? 'Suggested — not reviewed yet' : null }) : null;
+  var LEVEL_NAMES = {
+    'Level 1': 'Level 1: Whole church + community', 'Level 2': 'Level 2: A core repeatable next step',
+    'Level 3': 'Level 3: All NextGen', 'Level 4': 'Level 4: Everything else', 'Series': 'Sermon series', 'Design': 'Design only'
+  };
+  function levelText(r) {
+    var t = r.tier || r.suggestedTier;
+    if (!t) return '';
+    var label = t === 'Series' ? 'Sermon series' : t === 'Design' ? 'Design only' : t;
+    return r.tier || r.tierIsFinal ? label : label + ' (suggested)';
   }
-  function statusPill(s) {
-    if (!s) return null;
-    var l = s.toLowerCase();
-    return el('span', { class: 'pill ' + (/done|delivered|approved/.test(l) ? 'ok' : /needs|held/.test(l) ? 'soon' : /declined|cancel/.test(l) ? '' : 'blue'), text: s });
+  function isMe(email) { return S.boot && email === S.boot.user.email; }
+
+  /** One plain-language status for a request: { text, tone }. */
+  function requestState(r) {
+    var mine = isMe(r.requesterEmail);
+    switch (r.status) {
+      case 'Needs Review': return { text: 'Waiting for approval', tone: '' };
+      case 'Needs Info': return { text: mine ? 'We need more info from you' : 'Waiting on more info', tone: 'attn' };
+      case 'Declined': return { text: 'Not approved', tone: '' };
+      case 'Cancelled': return { text: 'Cancelled', tone: '' };
+      case 'Done': return { text: 'Complete', tone: 'ok' };
+    }
+    switch (r.designState) {
+      case 'In Review': return { text: mine ? 'Draft ready for your review' : 'Draft waiting for review', tone: 'attn' };
+      case 'Revising': return { text: 'Designer is making changes', tone: '' };
+      case 'Feedback Held': return { text: 'Extra changes waiting for approval', tone: 'attn' };
+    }
+    if (r.requestedNewDate) return { text: 'Date change requested', tone: 'attn' };
+    return { text: 'In progress', tone: '' };
   }
-  function duePill(t) {
-    if (t.done) return el('span', { class: 'pill ok', text: 'Done' });
-    if (t.cancelled) return el('span', { class: 'pill', text: 'Cancelled' });
+  function stateTag(r) { var st = requestState(r); return el('span', { class: 'tag ' + st.tone, text: st.text }); }
+
+  /** "Due today", "Due in 3 days", "2 days overdue" — plain words, color only for urgency. */
+  function dueText(t) {
+    if (t.done) return el('span', { class: 'due', text: 'Finished' });
+    if (t.cancelled) return el('span', { class: 'due', text: 'Cancelled' });
     if (!t.dueDate) return null;
     var d = daysAway(t.dueDate);
-    if (d < 0) return el('span', { class: 'pill overdue', text: (-d) + 'd overdue' });
-    if (d === 0) return el('span', { class: 'pill soon', text: 'Due today' });
-    if (d <= 3) return el('span', { class: 'pill soon', text: 'In ' + d + 'd' });
-    return el('span', { class: 'pill', text: 'In ' + d + 'd' });
+    if (d < 0) return el('span', { class: 'due late', text: (-d) + (d === -1 ? ' day' : ' days') + ' overdue' });
+    if (d === 0) return el('span', { class: 'due soon', text: 'Due today' });
+    if (d === 1) return el('span', { class: 'due soon', text: 'Due tomorrow' });
+    return el('span', { class: 'due', text: 'Due in ' + d + ' days' });
+  }
+  /** Internal channel names, said plainly. */
+  function channelText(c) {
+    return { PCO: 'Registration', 'Church Center': 'Church Center app', Strategy: 'Planning', 'Follow-up': 'Follow-up', Review: 'Wrap-up' }[c] || c;
   }
 
   function readFiles(input) {
@@ -444,12 +532,20 @@
     document.querySelectorAll('.view').forEach(function (v) { v.classList.toggle('active', v.id === 'view-' + view); });
     document.querySelectorAll('.tab').forEach(function (t) { t.classList.toggle('active', t.dataset.view === view); });
     $('#tabs').classList.remove('open');
+    $('#menuBtn').setAttribute('aria-expanded', 'false');
+    $('#menuBtn').textContent = 'Menu';
     $('#notice').hidden = true;
+    window.scrollTo(0, 0);
     if (view !== 'detail') S.lastView = view;
     if (loaders[view]) loaders[view]();
   }
   document.querySelectorAll('.tab').forEach(function (t) { t.addEventListener('click', function () { show(t.dataset.view); }); });
-  $('#menuBtn').addEventListener('click', function () { $('#tabs').classList.toggle('open'); });
+  $('#menuBtn').addEventListener('click', function () {
+    var open = $('#tabs').classList.toggle('open');
+    $('#menuBtn').setAttribute('aria-expanded', open ? 'true' : 'false');
+    $('#menuBtn').textContent = open ? 'Close menu' : 'Menu';
+  });
+  $('#helpBtn').addEventListener('click', openHelp);
   $('#backBtn').addEventListener('click', function () { show(S.lastView); });
   $('#modalClose').addEventListener('click', closeModal);
   $('#modal').addEventListener('click', function (e) { if (e.target.id === 'modal') closeModal(); });
@@ -469,6 +565,7 @@
     $('#who').textContent = b.user.name || b.user.email;
     document.querySelectorAll('[data-role=design]').forEach(function (t) { t.hidden = !(b.user.isAdmin || b.user.isDesigner); });
     document.querySelectorAll('[data-role=admin]').forEach(function (t) { t.hidden = !b.user.isAdmin; });
+    document.querySelectorAll('[data-role=lead]').forEach(function (t) { t.hidden = !(b.user.isAdmin || b.user.isPastor); });
     $('#designerFilterBtn').textContent = first(b.designerName) || 'Designer';
     setBadge(b.myOpenTasks);
     google.script.url.getLocation(function (loc) {
@@ -516,7 +613,6 @@
       }).catch(function (e) { done(); if (!sending) btn.textContent = 'Sign in'; msg.textContent = e.message.replace(/^Error:\s*/, ''); });
     });
     box.appendChild(form);
-    email.focus();
   }
 
   $('#signOut').addEventListener('click', function () {
@@ -531,60 +627,100 @@
   start();
   function setBadge(n) { var b = $('#taskBadge'); b.hidden = !n; b.textContent = n; }
 
+  /* ================= how it works ================= */
+  function openHelp() {
+    var body = openModal();
+    var c = (S.boot && S.boot.contact) || {};
+    body.appendChild(el('div', { class: 'help' }, [
+      el('h2', { text: 'How it works' }),
+      el('p', { class: 'muted', text: 'This is where you ask the communications team to promote an event or ministry, plan a sermon series, or make a design.' }),
+      el('h3', { text: 'The steps' }),
+      el('ol', {}, [
+        el('li', { text: 'Submit a request. Tell us what is happening, who it is for, and the date. It takes about 10 minutes.' }),
+        el('li', { text: 'The communications team reviews it. We may email you with a question.' }),
+        el('li', { text: 'When it is approved, you get an email. Anything we need from you shows up under My tasks.' }),
+        el('li', { text: 'If you asked for design, you will be asked to look at the draft. Approve it, or send all your changes in one message.' }),
+        el('li', { text: 'Check off your tasks as you finish them. After the event, add a few notes about how it went.' })
+      ]),
+      el('h3', { text: 'The levels' }),
+      el('p', { class: 'muted', text: 'The level decides how big the promotion is and how much notice we need. You pick one on the form, and the communications team confirms it.' }),
+      el('table', { class: 'runway' }, [
+        rowKV('Level 1: Whole church + community', '12 weeks'),
+        rowKV('Level 2: A core repeatable next step', '6 weeks'),
+        rowKV('Level 3: All NextGen', '5 weeks'),
+        rowKV('Level 4: Everything else', '3 weeks'),
+        rowKV('Sermon series', '10 weeks'),
+        rowKV('Design only', '3 weeks')
+      ]),
+      el('p', { class: 'muted', text: 'Short on time? Submit anyway and say so. We will do what we can.' }),
+      el('h3', { text: 'Questions?' }),
+      el('p', {}, c.email ? ['Contact ' + (c.name || 'the communications team') + ' at ', el('a', { href: 'mailto:' + c.email, text: c.email }), '.']
+        : ['Contact the communications team.'])
+    ]));
+  }
+
   /* ================= rows ================= */
   function canTick(t) {
     var u = S.boot.user;
     return !t.cancelled && t.key !== 'review' && (u.isAdmin || t.assigneeEmail === u.email);
   }
 
-  function taskRow(t, showEvent, onChange, onRequestPage) {
-    var box = el('input', { type: 'checkbox', class: 'check', title: t.key === 'review' ? 'Approve or request changes on the request page' : 'Mark done' });
+  function taskRow(t, showEvent, onChange, onRequestPage, showWho) {
+    var isReview = t.key === 'review';
+    var box = el('input', { type: 'checkbox', class: 'check', 'aria-label': 'Finished: ' + t.task,
+      title: isReview ? 'This is finished when you approve the design or send changes' : 'Check when finished' });
     box.checked = !!t.done;
     box.disabled = !canTick(t);
     box.addEventListener('click', function (e) { e.stopPropagation(); });
+    var when = el('div', { class: 'sub' });
+    function paintWhen() {
+      clear(when);
+      when.appendChild(document.createTextNode(pretty(t.dueDate)));
+      var dt = dueText(t);
+      if (dt) { when.appendChild(document.createTextNode(' · ')); when.appendChild(dt); }
+    }
+    paintWhen();
     box.addEventListener('change', function () {
       box.disabled = true;
       api('apiSetTaskDone', t.taskKey, box.checked).then(function (res) {
         t.status = res.status; t.done = res.status === 'Done';
         row.classList.toggle('is-done', t.done);
-        row.replaceChild(el('div', {}, [el('div', { class: 'sub', text: pretty(t.dueDate) }), duePill(t)]), row.children[1]);
+        paintWhen();
         box.disabled = false;
         refreshBadge();
         if (onChange) onChange();
       }).catch(function (e) { box.checked = !box.checked; box.disabled = false; fail(e); });
     });
-    var row = el('div', { class: 'item task' + (onRequestPage ? '' : ' clickable') + (t.done ? ' is-done' : ''), onclick: onRequestPage ? null : function () { openRequest(t.requestId); } }, [
-      box,
-      el('div', {}, [el('div', { class: 'sub', text: pretty(t.dueDate) }), duePill(t)]),
+    var who = isMe(t.assigneeEmail) ? 'You' : t.assigneeName;
+    var row = el('div', { class: 'item task' + (onRequestPage ? '' : ' clickable') + (t.done ? ' is-done' : ''),
+      onclick: onRequestPage ? null : function () { openRequest(t.requestId); } }, [
+      isReview && !t.done ? el('span', { 'aria-hidden': 'true' }) : box,
       el('div', {}, [
         el('div', { class: 'title', text: t.task }),
-        el('div', { class: 'sub', text: [showEvent ? t.event : null, t.channel, t.assigneeName].filter(Boolean).join(' · ') }),
-        t.notes ? el('div', { class: 'sub', text: t.notes }) : null
+        when,
+        el('div', { class: 'sub', text: [showEvent ? t.event : null, channelText(t.channel), onRequestPage || showWho ? who : null].filter(Boolean).join(' · ') }),
+        t.notes ? el('div', { class: 'sub', text: t.notes.replace(/^Compressed: original date/, 'Moved up from') }) : null
       ]),
       el('div', { class: 'right' }, [
-        t.key === 'review' && !t.done && t.assigneeEmail === S.boot.user.email ? el('span', { class: 'pill soon', text: 'Review →' }) : null,
-        tierPill(t.tier)
+        isReview && !t.done && isMe(t.assigneeEmail) && !onRequestPage
+          ? el('button', { class: 'secondary small', type: 'button', text: 'Review the design', onclick: function (e) { e.stopPropagation(); openRequest(t.requestId); } })
+          : null
       ])
     ]);
     return row;
   }
 
   function requestRow(r, extra) {
-    var pct = r.tasksTotal ? Math.round(100 * r.tasksDone / r.tasksTotal) : 0;
+    var dateLabel = r.requestType === 'Design' ? 'Needed by ' : r.requestType === 'Series' ? 'Starts ' : '';
+    var meta = [dateLabel + pretty(r.eventDate), r.ministry, isMe(r.requesterEmail) ? null : r.requester].filter(Boolean).join(' · ');
     return el('div', { class: 'item clickable', onclick: function () { openRequest(r.requestId); } }, [
-      el('div', {}, [el('div', { class: 'sub', text: r.requestType === 'Design' ? 'Needed by' : 'Event' }), el('div', { text: pretty(r.eventDate) })]),
       el('div', {}, [
         el('div', { class: 'title', text: r.title || r.requestId }),
-        el('div', { class: 'sub', text: [r.requestId, r.ministry, r.requester].filter(Boolean).join(' · ') }),
+        el('div', { class: 'sub', text: meta }),
         extra || null,
-        r.tasksTotal ? el('div', { class: 'progress', title: r.tasksDone + ' of ' + r.tasksTotal + ' tasks done' }, [el('div', { style: 'width:' + pct + '%' })]) : null
+        r.tasksTotal ? el('div', { class: 'sub', text: r.tasksDone + ' of ' + r.tasksTotal + ' tasks finished' }) : null
       ]),
-      el('div', { class: 'right' }, [
-        tierPill(r.tier, !r.tierIsFinal), statusPill(r.status),
-        r.designState ? el('span', { class: 'pill blue', text: 'Design: ' + r.designState }) : null,
-        r.requestedNewDate ? el('span', { class: 'pill soon', text: 'Date change' }) : null,
-        /compress/i.test(r.flags) ? el('span', { class: 'pill flag', text: 'Compressed', title: r.flags }) : null
-      ])
+      el('div', { class: 'right' }, [stateTag(r)])
     ]);
   }
 
@@ -599,43 +735,47 @@
     spinner(box);
     api('apiHome').then(function (h) {
       clear(box);
-      box.appendChild(el('div', { class: 'card-head' }, [
-        el('div', {}, [el('h2', { text: 'Welcome' + (S.boot.user.name ? ', ' + first(S.boot.user.name) : '') }),
-          el('div', { class: 'muted', text: 'Everything communications, in one place.' })]),
-        el('button', { class: 'primary', text: '+ New request', onclick: function () { show('new'); } })
+      var u = S.boot.user;
+      box.appendChild(el('div', { class: 'page-head' }, [
+        el('div', {}, [el('h2', { text: 'Hi' + (u.name ? ', ' + first(u.name) : '') }),
+          el('p', { class: 'muted', text: 'Need something promoted or designed? Start a request. Your tasks and requests are below.' })]),
+        el('button', { class: 'primary', type: 'button', text: 'Submit a request', onclick: function () { show('new'); } })
       ]));
-      var st = h.stats;
-      box.appendChild(el('div', { class: 'stats' }, [
-        stat(st.overdue, 'Overdue tasks (team)', st.overdue > 0),
-        stat(st.dueSoon, 'Due in the next 7 days'),
-        stat(st.needsReview, 'Requests waiting for review', st.needsReview > 0 && S.boot.user.isAdmin),
-        stat(st.designerOpen, 'Open designer tasks'),
-        stat(st.sprints + (st.sprintCap ? ' / ' + st.sprintCap : ''), 'Level 1 Sprints this year', st.sprintCap && st.sprints >= st.sprintCap)
-      ]));
+      if (u.isAdmin || u.isPastor) {
+        var st = h.stats;
+        box.appendChild(el('div', { class: 'summary' }, [
+          summaryItem(st.needsReview, 'waiting for approval', st.needsReview > 0 && u.isAdmin),
+          summaryItem(st.overdue, 'overdue tasks (team)', st.overdue > 0),
+          summaryItem(st.dueSoon, 'tasks due this week'),
+          summaryItem(st.designerOpen, 'open design tasks'),
+          summaryItem(st.sprints + (st.sprintCap ? ' of ' + st.sprintCap : ''), 'Level 1 events this year', st.sprintCap && st.sprints >= st.sprintCap)
+        ]));
+      }
       if (h.actionNeeded.length) {
         var a = el('div', { class: 'card' }, [el('h3', { text: 'Needs your attention' })]);
         h.actionNeeded.forEach(function (r) { a.appendChild(requestRow(r, el('div', { class: 'sub', text: attentionText(r) }))); });
         box.appendChild(a);
       }
-      var left = el('div', { class: 'card' }, [el('div', { class: 'card-head' }, [el('h3', { text: 'My next tasks' }), el('button', { class: 'link', text: 'See all →', onclick: function () { show('tasks'); } })])]);
-      if (!h.myTasks.length) left.appendChild(el('div', { class: 'empty', text: 'Nothing on your plate. 🎉' }));
+      var left = el('div', { class: 'card' }, [el('div', { class: 'card-head' }, [el('h3', { text: 'Your tasks' }),
+        h.myTasks.length ? el('button', { class: 'link', type: 'button', text: 'See all', onclick: function () { show('tasks'); } }) : null])]);
+      if (!h.myTasks.length) left.appendChild(el('div', { class: 'empty', text: 'You have no tasks right now.' }));
       h.myTasks.forEach(function (t) { left.appendChild(taskRow(t, true)); });
-      var right = el('div', { class: 'card' }, [el('h3', { text: 'My open requests' })]);
-      if (!h.myRequests.length) right.appendChild(el('div', { class: 'empty', text: 'No open requests.' }));
+      var right = el('div', { class: 'card' }, [el('h3', { text: 'Your open requests' })]);
+      if (!h.myRequests.length) right.appendChild(el('div', { class: 'empty', text: 'You have no open requests.' }));
       h.myRequests.forEach(function (r) { right.appendChild(requestRow(r)); });
       box.appendChild(el('div', { class: 'home-grid' }, [left, right]));
     }).catch(fail);
   }
   function attentionText(r) {
-    if (r.status === 'Needs Review') return 'Waiting for your review — set the tier and approve.';
-    if (r.status === 'Needs Info') return 'The communications team needs more information.';
-    if (r.requestedNewDate) return 'Requested new date: ' + pretty(r.requestedNewDate);
-    if (r.designState === 'Feedback Held') return 'Extra design round requested — decide whether to allow it.';
-    if (r.designState === 'In Review') return 'A design is ready for your review.';
+    if (r.status === 'Needs Review') return 'New request. Choose the level and approve it.';
+    if (r.status === 'Needs Info') return isMe(r.requesterEmail) ? 'The communications team has a question for you.' : 'Waiting for the requester to reply.';
+    if (r.requestedNewDate) return 'Asked to move the date to ' + pretty(r.requestedNewDate) + '.';
+    if (r.designState === 'Feedback Held') return 'Asked for more design changes than are included. Decide whether to allow them.';
+    if (r.designState === 'In Review') return 'A design draft is ready for you to look at.';
     return '';
   }
-  function stat(n, label, warn) {
-    return el('div', { class: 'stat' + (warn ? ' warn' : '') }, [el('div', { class: 'n', text: String(n) }), el('div', { class: 'l', text: label })]);
+  function summaryItem(n, label, warn) {
+    return el('div', { class: warn ? 'warn' : '' }, [el('b', { text: String(n) }), label]);
   }
 
   /* ================= forms (branching) ================= */
@@ -660,7 +800,7 @@
     if (opts.files) {
       fileInput = el('input', { type: 'file', multiple: true });
       form.appendChild(el('fieldset', {}, [el('legend', { text: 'Files' }), el('div', { class: 'q' }, [
-        el('span', { class: 'qt', text: opts.files }), el('div', { class: 'qh', text: 'Up to 10 MB each. Saved to this request\'s Drive folder.' }), fileInput])]));
+        el('span', { class: 'qt', text: opts.files }), el('div', { class: 'qh', text: 'Optional. Up to 10 MB each.' }), fileInput])]));
     }
     var btn = el('button', { type: 'submit', class: 'primary', text: opts.submitLabel || 'Submit' });
     var hint = el('span', { class: 'muted' });
@@ -671,7 +811,7 @@
       var path = visibleSections(def.sections, answers);
       fieldsets.forEach(function (fs, i) { fs.hidden = path.indexes.indexOf(i) < 0; });
       btn.disabled = !path.complete;
-      hint.textContent = path.complete ? '' : 'Answer the questions above to continue.';
+      hint.textContent = path.complete ? '' : 'Answer the questions above to see the rest of the form.';
       if (opts.onChange) opts.onChange(answers);
       return path;
     }
@@ -693,7 +833,7 @@
       if (missing) {
         var bad = form.querySelector('.q.invalid');
         if (bad) bad.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        hint.textContent = 'Please fill in ' + missing + ' required question' + (missing > 1 ? 's' : '') + '.';
+        hint.textContent = missing + ' required question' + (missing > 1 ? 's still need' : ' still needs') + ' an answer. They are marked in red.';
         return;
       }
       var done = busy(btn, 'Submitting…');
@@ -705,7 +845,7 @@
 
   function renderItem(it, answers, pre, onChange) {
     var q = el('div', { class: 'q', 'data-q': it.id });
-    q.appendChild(el('span', { class: 'qt' }, [it.title, it.required ? el('span', { class: 'req', text: ' *' }) : null]));
+    q.appendChild(el('span', { class: 'qt' }, [it.title, it.required ? el('span', { class: 'req', text: ' (required)' }) : null]));
     if (it.help) {
       var long = it.help.length > 160;
       var h = el('div', { class: 'qh' + (long ? ' long' : ''), text: it.help });
@@ -743,9 +883,9 @@
   function weeksText(s) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return '';
     var d = daysAway(s);
-    if (d < 0) return 'That date has passed.';
+    if (d < 0) return 'That date has already passed.';
     var w = Math.floor(d / 7);
-    return d + ' days from today (' + (w ? w + ' week' + (w > 1 ? 's' : '') : 'under a week') + ').';
+    return 'That is ' + (w ? w + ' week' + (w > 1 ? 's' : '') : 'less than a week') + ' from today.';
   }
 
   /* ================= new request ================= */
@@ -757,17 +897,23 @@
     box.dataset.loaded = '1';
     var formCard = el('div', { class: 'card' });
     var runway = el('div');
-    box.appendChild(el('div', { class: 'layout-2col' }, [formCard, el('aside', { class: 'card sticky' }, [
+    box.appendChild(el('div', { class: 'layout-2col' }, [formCard, el('aside', { class: 'card sticky howto' }, [
+      el('h3', { text: 'What happens next' }),
+      el('ol', {}, [
+        el('li', { text: 'The communications team reviews your request and may email you a question.' }),
+        el('li', { text: 'Once it is approved, you get an email with the plan. Anything we need from you appears under My tasks.' }),
+        el('li', { text: 'If you asked for design, you will get a draft to look over.' })
+      ]),
       el('h3', { text: 'How much notice we need' }),
-      el('table', { class: 'runway guide' }, [
-        rowKV('Level 1 (Sprint)', '12+ weeks'), rowKV('Level 2 & 3', '5–7 weeks'), rowKV('Level 4', '3 weeks'),
+      el('table', { class: 'runway' }, [
+        rowKV('Level 1', '12 weeks'), rowKV('Levels 2 and 3', '5 to 7 weeks'), rowKV('Level 4', '3 weeks'),
         rowKV('Sermon series', '10 weeks'), rowKV('Design only', '3 weeks')
       ]),
-      el('p', { class: 'muted', text: 'Need it sooner? Submit anyway and say so. Rushed requests may get a lighter plan.' }),
+      el('p', { class: 'muted', text: 'Less time than that? Submit anyway and say so. We will do what we can.' }),
       runway
     ])]));
     renderForm(formCard, S.boot.forms.request, {
-      submitLabel: 'Submit request', files: 'Logos, photos or examples (optional)', introFirstParagraph: true,
+      submitLabel: 'Submit request', files: 'Logos, photos or examples', introFirstParagraph: true,
       prefill: { ministry: S.boot.user.ministry },
       onChange: function (a) {
         clear(runway);
@@ -776,12 +922,12 @@
         var d = daysAway(date);
         if (d < 0) return;
         var w = Math.floor(d / 7);
-        runway.appendChild(el('div', { class: 'notice ' + (d < 21 ? 'warn' : 'info'), text: 'You are giving ' + w + ' week' + (w === 1 ? '' : 's') + ' of notice.' }));
+        runway.appendChild(el('div', { class: 'notice ' + (d < 21 ? 'warn' : 'info'), text: 'Your date is ' + (w ? w + ' week' + (w === 1 ? '' : 's') : 'less than a week') + ' away.' }));
       },
       submit: function (answers, files) { return api('apiSubmitRequest', answers, files); },
       onDone: function (res) {
         box.dataset.loaded = '';
-        notice('Request ' + res.requestId + ' submitted! The communications team will review it and build your plan. Check your email for the confirmation.' + (res.warnings.length ? '\n' + res.warnings.join('\n') : ''), res.warnings.length ? 'warn' : 'ok');
+        notice('Thanks! Your request was sent. The communications team will review it, and you will get an email confirming it.' + (res.warnings.length ? '\n' + res.warnings.join('\n') : ''), res.warnings.length ? 'warn' : 'ok');
         openRequest(res.requestId);
       }
     });
@@ -791,7 +937,7 @@
   function profilePrompt(box) {
     var name = el('input', { type: 'text', placeholder: 'First and last name' });
     var min = el('select', {}, [el('option', { value: '', text: 'Choose…' })].concat(S.boot.ministries.map(function (m) { return el('option', { value: m, text: m }); })));
-    var btn = el('button', { class: 'primary', text: 'Continue' });
+    var btn = el('button', { class: 'primary', type: 'button', text: 'Continue' });
     btn.addEventListener('click', function () {
       var done = busy(btn);
       api('apiSetMyProfile', name.value, min.value).then(function (u) {
@@ -799,8 +945,8 @@
       }).catch(function (e) { done(); fail(e); });
     });
     box.appendChild(el('div', { class: 'card profile' }, [
-      el('h2', { text: 'Welcome! First, who are you?' }),
-      el('p', { class: 'muted', text: 'We only ask once. This is how your name appears on requests and tasks.' }),
+      el('h2', { text: 'Welcome. What is your name?' }),
+      el('p', { class: 'muted', text: 'We only ask once. Your name appears on your requests and tasks.' }),
       el('div', { class: 'q' }, [el('span', { class: 'qt', text: 'Your name' }), name]),
       el('div', { class: 'q' }, [el('span', { class: 'qt', text: 'Ministry / department' }), min]),
       btn
@@ -820,7 +966,7 @@
   function renderTasks() {
     var box = clear($('#taskList'));
     var list = S.tasks.filter(function (t) { return $('#showDone').checked || !t.done; });
-    if (!list.length) { box.appendChild(el('div', { class: 'empty', text: "You're all caught up. 🎉" })); return; }
+    if (!list.length) { box.appendChild(el('div', { class: 'empty', text: 'You have no tasks right now. When something needs you, it will show up here and you will get an email.' })); return; }
     list.forEach(function (t) { box.appendChild(taskRow(t, true)); });
   }
 
@@ -829,7 +975,8 @@
     spinner($('#mineList'));
     api('apiRequests', 'mine').then(function (list) {
       var box = clear($('#mineList'));
-      if (!list.length) { box.appendChild(el('div', { class: 'empty', text: "You haven't submitted any requests yet." })); return; }
+      if (!list.length) { box.appendChild(el('div', {}, [el('p', { class: 'empty', text: 'You have not submitted any requests yet.' }),
+        el('button', { class: 'primary', type: 'button', text: 'Submit a request', onclick: function () { show('new'); } })])); return; }
       list.forEach(function (r) { box.appendChild(requestRow(r)); });
     }).catch(fail);
   }
@@ -847,9 +994,9 @@
     var list = S.all.filter(function (r) {
       if (st === 'active' && /done|cancelled|declined/i.test(r.status)) return false;
       if (st && st !== 'active' && r.status !== st) return false;
-      return !q || [r.title, r.ministry, r.requester, r.requestId, r.tier, r.status, r.mode].join(' ').toLowerCase().indexOf(q) >= 0;
+      return !q || [r.title, r.ministry, r.requester, r.requestId, r.tier, requestState(r).text].join(' ').toLowerCase().indexOf(q) >= 0;
     });
-    if (!list.length) { box.appendChild(el('div', { class: 'empty', text: 'Nothing matches.' })); return; }
+    if (!list.length) { box.appendChild(el('div', { class: 'empty', text: 'No requests match.' })); return; }
     list.forEach(function (r) { box.appendChild(requestRow(r)); });
   }
 
@@ -868,14 +1015,14 @@
   function renderDesign() {
     var box = clear($('#designList'));
     var list = S.design.filter(function (r) { return !S.designFilter || r.handledBy === S.designFilter; });
-    if (!list.length) { box.appendChild(el('div', { class: 'empty', text: 'The design queue is clear. 🎉' })); return; }
+    if (!list.length) { box.appendChild(el('div', { class: 'empty', text: 'No design work waiting.' })); return; }
     list.forEach(function (r) {
       var next = r.designTasks[0];
       box.appendChild(requestRow(r, el('div', {}, [
         el('div', { class: 'sub', text: r.designItems }),
-        el('div', { class: 'sub', text: [r.handledBy === 'designer' ? S.boot.designerName : 'In-house',
-          +r.designRound ? 'Round ' + r.designRound + ' of ' + S.boot.includedRounds : '',
-          next ? 'Next: ' + next.task.slice(0, 60) + ' (' + pretty(next.dueDate) + ')' : ''].filter(Boolean).join(' · ') })
+        el('div', { class: 'sub', text: [r.handledBy === 'designer' ? 'Designer: ' + S.boot.designerName : 'Designed in-house',
+          +r.designRound ? 'Round ' + r.designRound + ' of ' + S.boot.includedRounds + ' changes' : ''].filter(Boolean).join(' · ') }),
+        next ? el('div', { class: 'sub', text: 'Next: ' + next.task.replace(/:.*$/, '') + ', ' + pretty(next.dueDate) }) : null
       ])));
     });
   }
@@ -894,9 +1041,9 @@
     box.appendChild(el('div', { class: 'cal-head' }, [
       el('h2', { text: m.toLocaleDateString(undefined, { month: 'long', year: 'numeric' }) }),
       el('div', { class: 'seg' }, [
-        el('button', { text: '‹', onclick: function () { shiftMonth(-1); } }),
-        el('button', { text: 'Today', onclick: function () { S.calMonth = S.boot.today.slice(0, 7); loadCalendar(); } }),
-        el('button', { text: '›', onclick: function () { shiftMonth(1); } })
+        el('button', { type: 'button', text: 'Previous month', onclick: function () { shiftMonth(-1); } }),
+        el('button', { type: 'button', text: 'This month', onclick: function () { S.calMonth = S.boot.today.slice(0, 7); loadCalendar(); } }),
+        el('button', { type: 'button', text: 'Next month', onclick: function () { shiftMonth(1); } })
       ])
     ]));
     var grid = el('div', { class: 'cal' });
@@ -909,18 +1056,19 @@
       var cell = el('div', { class: 'day' + (day.getMonth() !== m.getMonth() ? ' out' : '') + (key === S.boot.today ? ' today' : '') }, [el('span', { class: 'num', text: String(day.getDate()) })]);
       events.forEach(function (e) {
         if (e.sprintStart && key >= e.sprintStart && key < e.start && (key === e.sprintStart || day.getDay() === 0)) {
-          cell.appendChild(evButton(e, 'Sprint: ' + e.title, ' sprint'));
+          cell.appendChild(evButton(e, 'Promoting: ' + e.title, ' sprint'));
         }
         if (key >= e.start && key <= e.end && (key === e.start || day.getDay() === 0)) cell.appendChild(evButton(e, e.title, ''));
       });
       grid.appendChild(cell);
     }
-    box.appendChild(grid);
-    box.appendChild(el('div', { class: 'legend' }, S.boot.tiers.map(function (t) { return el('span', { class: 'pill tier ' + tierClass(t), text: S.boot.tierInfo[t].label }); })
-      .concat([el('span', { class: 'pill', text: 'Faded = waiting for review' })])));
+    box.appendChild(el('div', { class: 'cal-wrap' }, [grid]));
+    box.appendChild(el('div', { class: 'legend' }, S.boot.tiers.map(function (t) {
+      return el('span', {}, [el('i', { class: 'tier ' + tierClass(t) }), t === 'Series' ? 'Sermon series' : t === 'Design' ? 'Design only' : t]);
+    }).concat([el('span', { text: 'Lighter color: not approved yet' })])));
   }
   function evButton(e, text, extra) {
-    return el('button', { class: 'ev tier ' + tierClass(e.tier) + extra + (e.pending ? ' pending' : ''), title: e.title + ' — ' + e.tier + ' (' + e.status + ')', text: text,
+    return el('button', { type: 'button', class: 'ev tier ' + tierClass(e.tier) + extra + (e.pending ? ' pending' : ''), title: e.title + (e.pending ? ' (not approved yet)' : ''), text: text,
       onclick: function () { openRequest(e.requestId); } });
   }
 
@@ -943,14 +1091,14 @@
     var box = clear($('#timelineList'));
     var who = $('#personFilter').value;
     var list = S.timeline.filter(function (t) { return !who || t.assigneeEmail === who; });
-    if (!list.length) { box.appendChild(el('div', { class: 'empty', text: 'Nothing open. 🎉' })); return; }
+    if (!list.length) { box.appendChild(el('div', { class: 'empty', text: 'No open tasks.' })); return; }
     var last = null;
     list.forEach(function (t) {
       var label;
       if (daysAway(t.dueDate) < 0) label = 'Overdue';
       else { var d = parseDate(t.dueDate); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); label = 'Week of ' + pretty(iso(d)); }
-      if (label !== last) { box.appendChild(el('div', { class: 'week-head', text: label })); last = label; }
-      box.appendChild(taskRow(t, true));
+      if (label !== last) { box.appendChild(el('div', { class: 'group-head', text: label })); last = label; }
+      box.appendChild(taskRow(t, true, null, false, true));
     });
   }
 
@@ -964,89 +1112,163 @@
   function reload(id, msg) { if (msg) notice(msg); openRequest(id); }
 
   function renderDetail(box, d) {
-    var r = d.request, can = d.can;
+    var r = d.request, can = d.can, u = S.boot.user;
     clear(box);
     var series = r.requestType === 'Series', designOnly = r.requestType === 'Design';
-    var tier = r.tier || r.suggestedTier;
+    var needsDesign = /^yes/i.test(r.needsDesign);
+    var mine = isMe(r.requesterEmail);
+    var myOpen = d.tasks.filter(function (t) { return !t.done && !t.cancelled && isMe(t.assigneeEmail); });
 
+    var dateLabel = series ? 'Series starts' : designOnly ? 'Files needed by' : 'Event date';
     var head = el('div', { class: 'card' }, [
       el('div', { class: 'card-head' }, [
-        el('div', {}, [el('h2', { text: r.title }), el('div', { class: 'muted', text: r.requestId + ' · ' + r.requestType + ' · ' + (r.requester || '') })]),
-        el('div', { class: 'right', style: 'display:flex;gap:6px;flex-wrap:wrap' }, [
-          tierPill(tier, !r.tier), statusPill(r.status),
-          r.designState ? el('span', { class: 'pill blue', text: 'Design: ' + r.designState + (+r.designRound ? ' · Round ' + r.designRound : '') }) : null
-        ])
+        el('div', {}, [
+          el('h2', { text: r.title }),
+          el('div', { class: 'muted', text: [dateLabel + ': ' + pretty(r.eventDate), r.ministry, mine ? 'Requested by you' : 'Requested by ' + r.requester].filter(Boolean).join(' · ') })
+        ]),
+        stateTag(r)
       ]),
-      r.flags ? el('div', { class: 'notice warn', text: r.flags }) : null,
-      r.messageToRequester ? el('div', { class: 'notice info', text: r.messageToRequester }) : null
+      progressSteps(r, needsDesign, series, designOnly)
     ]);
 
+    // Short notice, said plainly (the team sees the exact numbers).
+    if (r.flags) head.appendChild(el('div', { class: 'notice warn', style: 'margin:16px 0 0', text: u.isAdmin ? r.flags.replace(/^COMPRESSED: /, 'Short notice: ') + '. Some dates were moved up.'
+      : 'This came in with less notice than we usually need, so some dates were moved up. We will do what we can.' }));
+
+    // What happens next, for the person looking at it.
     if (can.review) head.appendChild(reviewPanel(r));
-    if (can.applyDate) head.appendChild(el('div', { class: 'panel attn' }, [
-      el('h3', { text: 'Date change requested' }),
-      el('p', { text: 'Move from ' + pretty(r.eventDate) + ' to ' + pretty(r.requestedNewDate) + '? Open tasks shift by the same number of days and the calendar updates.' }),
-      actionBtn('primary', 'Apply new date', function () { return api('apiApplyNewDate', r.requestId); }, r.requestId, 'New date applied.')
+    else if (can.decideDesign) head.appendChild(designReviewBox(r));
+    else head.appendChild(nextBox(r, mine, myOpen));
+    if (can.applyDate) head.appendChild(el('div', { class: 'next' }, [
+      el('h3', { text: 'A new date was requested' }),
+      el('p', { text: 'Move this from ' + pretty(r.eventDate) + ' to ' + pretty(r.requestedNewDate) + '? Open tasks move by the same number of days, and the calendar updates.' }),
+      el('div', { class: 'btn-row' }, [actionBtn('primary', 'Move to the new date', function () { return api('apiApplyNewDate', r.requestId); }, r.requestId, 'The date was changed.')])
     ]));
     if (can.releaseHeld) head.appendChild(heldPanel(r));
-    var dp = designPanel(r, can, d);
-    if (dp) head.appendChild(dp);
-
-    var fields = [
-      ['Ministry', r.ministry],
-      [series ? 'Series launch' : designOnly ? 'Files needed by' : 'Event date', pretty(r.eventDate)],
-      ['Tier', (r.tier ? r.tier : 'Suggested: ' + r.suggestedTier) + (r.mode ? ' · ' + r.mode : '')],
-      ['Submitted', prettyStamp(r.submitted)],
-      ['Who for', r.whoFor], ['Reach', r.reach], ['Bridge event', r.bridge],
-      ['Big idea', r.bigIdea], ['Scripture', r.scripture], ['Weeks', r.seriesWeeks], ['Weekly titles', r.weeklyTitles],
-      ['One next step', [r.nextStepType, r.oneNextStep].filter(Boolean).join(' — ')], ['Story', r.story],
-      ['Time & location', r.timeLocation], ['Registration (PCO)', r.registration], ['Key details', r.details],
-      ['Needs design', r.requestType === 'Promotion' ? r.needsDesign : ''], ['Design items', r.designItems], ['Specs', r.designSpecs],
-      ['Text to include', r.textToInclude], ['Text final?', r.textFinal], ['Visual direction', r.visualDirection],
-      ['Inspiration', r.inspiration], ['Anything else', r.anythingElse], ['Results', r.results]
-    ];
-    var dl = el('dl', { class: 'kv' });
-    fields.forEach(function (f) { if (f[1]) { dl.appendChild(el('dt', { text: f[0] })); dl.appendChild(el('dd', { text: f[1] })); } });
-    if (r.designFolder) { dl.appendChild(el('dt', { text: 'Files' })); dl.appendChild(el('dd', {}, [el('a', { href: r.designFolder, target: '_blank', rel: 'noopener', text: 'Open Drive folder' })])); }
-    head.appendChild(el('h3', { text: 'Details', style: 'margin-top:18px' }));
-    head.appendChild(dl);
+    if (can.deliver) head.appendChild(designerPanel(r, d));
 
     var actions = el('div', { class: 'btn-row' });
-    if (can.change) actions.appendChild(el('button', { class: 'secondary', text: 'Something changed', onclick: function () { changeModal(r); } }));
+    if (can.change) actions.appendChild(el('button', { class: 'secondary', type: 'button', text: 'Change or cancel this request', onclick: function () { changeModal(r); } }));
     if (can.addFiles && !can.deliver) actions.appendChild(uploadBtn(r, 'file', 'Add files'));
-    if (can.admin && r.status === 'Planned') actions.appendChild(actionBtn('secondary', 'Mark done', function () { return api('apiSetStatus', r.requestId, 'Done'); }, r.requestId, 'Request marked done.'));
+    if (r.designFolder) actions.appendChild(el('a', { class: 'secondary', href: r.designFolder, target: '_blank', rel: 'noopener', text: 'Open the files folder' }));
+    if (can.admin && r.status === 'Planned') actions.appendChild(actionBtn('secondary', 'Mark complete', function () { return api('apiSetStatus', r.requestId, 'Done'); }, r.requestId, 'Marked complete.'));
     if (actions.children.length) head.appendChild(actions);
+
+    head.appendChild(submittedDetails(r, can, u));
 
     var left = el('div', {}, [head]);
     if (can.results && (r.results || daysAway(r.eventDate) <= 0)) left.appendChild(resultsCard(r));
 
-    var tasksCard = el('div', { class: 'card' }, [el('h3', { text: 'Tasks' })]);
-    if (!d.tasks.length) tasksCard.appendChild(el('div', { class: 'empty', text: 'The plan is built when the communications team approves the request.' }));
+    var tasksCard = el('div', { class: 'card' }, [
+      el('h3', { text: 'The plan' }),
+      el('p', { class: 'muted', text: d.tasks.length ? 'Everything that will happen for this request, and who is doing it.' : 'The plan is made when the communications team approves the request.' })
+    ]);
     if (can.editTasks) {
-      var mine = d.tasks.filter(function (t) { return !t.done && !t.cancelled && t.assigneeEmail === S.boot.user.email; });
-      if (mine.length && r.requesterEmail && r.requesterEmail !== S.boot.user.email) {
-        tasksCard.appendChild(el('div', { class: 'panel', style: 'margin:0 0 12px' }, [
-          el('div', { text: 'You have ' + mine.length + ' open task' + (mine.length > 1 ? 's' : '') + ' on this request. Hand them to ' + (r.requester || r.requesterEmail) + '? They\'ll get an email listing them.' }),
-          el('div', { class: 'btn-row' }, [actionBtn('primary', 'Give my ' + mine.length + ' task' + (mine.length > 1 ? 's' : '') + ' to ' + first(r.requester || r.requesterEmail),
-            function () { return api('apiReassignTasks', r.requestId, mine.map(function (t) { return t.taskKey; }), r.requesterEmail); },
-            r.requestId, mine.length + ' task' + (mine.length > 1 ? 's' : '') + ' moved to ' + (r.requester || r.requesterEmail) + '.')])
+      var adminMine = d.tasks.filter(function (t) { return !t.done && !t.cancelled && isMe(t.assigneeEmail); });
+      if (adminMine.length && r.requesterEmail && !mine) {
+        tasksCard.appendChild(el('div', { class: 'panel', style: 'margin:0 0 8px' }, [
+          el('p', { text: 'You have ' + adminMine.length + ' open task' + (adminMine.length > 1 ? 's' : '') + ' here. You can hand them to ' + (r.requester || r.requesterEmail) + '. They will get an email listing them.' }),
+          actionBtn('secondary', 'Give my ' + adminMine.length + ' task' + (adminMine.length > 1 ? 's' : '') + ' to ' + first(r.requester || r.requesterEmail),
+            function () { return api('apiReassignTasks', r.requestId, adminMine.map(function (t) { return t.taskKey; }), r.requesterEmail); },
+            r.requestId, 'Moved ' + adminMine.length + ' task' + (adminMine.length > 1 ? 's' : '') + ' to ' + (r.requester || r.requesterEmail) + '.')
         ]));
       }
     }
     d.tasks.forEach(function (t) {
+      if (t.cancelled) return;
       var row = taskRow(t, false, null, true);
-      if (can.editTasks && !t.done && !t.cancelled) row.querySelector('.right').appendChild(assignSelect(t, r));
+      if (can.editTasks && !t.done) row.querySelector('.right').appendChild(assignSelect(t, r));
       tasksCard.appendChild(row);
     });
     left.appendChild(tasksCard);
 
     if (d.activity.length) {
-      left.appendChild(el('div', { class: 'card' }, [el('h3', { text: 'Activity' }), el('ul', { class: 'activity' }, d.activity.slice().reverse().map(function (a) {
-        return el('li', {}, [el('div', { class: 'when', text: [prettyStamp(a.at), a.type, a.byName].filter(Boolean).join(' · ') }), a.text,
-          a.link ? el('div', {}, [el('a', { href: a.link, target: '_blank', rel: 'noopener', text: 'Files' })]) : null]);
-      }))]));
+      left.appendChild(el('div', { class: 'card' }, [el('details', { class: 'more', style: 'margin:0;border:0;padding:0' }, [
+        el('summary', { text: 'History' }),
+        el('ul', { class: 'activity' }, d.activity.slice().reverse().map(function (a) {
+          return el('li', {}, [el('div', { class: 'when', text: [prettyStamp(a.at), a.byName].filter(Boolean).join(' · ') }), a.text,
+            a.link ? el('div', {}, [el('a', { href: a.link, target: '_blank', rel: 'noopener', text: 'Open files' })]) : null]);
+        }))
+      ])]));
     }
 
-    box.appendChild(el('div', { class: 'layout-2col' }, [left, el('aside', { class: 'card sticky' }, [el('h3', { text: 'Timeline' }), timelineList(d.tasks, r.eventDate)])]));
+    box.appendChild(el('div', { class: 'layout-2col' }, [left, el('aside', { class: 'card sticky' }, [el('h3', { text: 'Schedule' }), timelineList(d.tasks, r.eventDate)])]));
+  }
+
+  /** Submitted → Approved → Design → Event → Complete */
+  function progressSteps(r, needsDesign, series, designOnly) {
+    if (r.status === 'Cancelled' || r.status === 'Declined') return null;
+    var steps = ['Submitted', 'Approval'];
+    if (needsDesign) steps.push('Design');
+    if (designOnly) steps.push('Final files');
+    else steps.push(series ? 'Series starts' : 'Event');
+    steps.push('Complete');
+    var now;
+    if (r.status === 'Needs Review' || r.status === 'Needs Info') now = 1;
+    else if (r.status === 'Done') now = steps.length;
+    else if (needsDesign && ['Approved', 'Delivered'].indexOf(r.designState) < 0) now = 2;
+    else if (designOnly) now = r.designState === 'Delivered' ? steps.length - 1 : 3;
+    else now = daysAway(r.eventDate) >= 0 ? steps.length - 2 : steps.length - 1;
+    return el('ol', { class: 'steps', 'aria-label': 'Progress' }, steps.map(function (label, i) {
+      return el('li', { class: i < now ? 'done' : i === now ? 'now' : '', 'aria-current': i === now ? 'step' : null }, [label]);
+    }));
+  }
+
+  /** "What happens next" in plain words. */
+  function nextBox(r, mine, myOpen) {
+    var title, text = [], extra = null;
+    var contact = S.boot.contact || {};
+    if (r.status === 'Needs Review') {
+      title = mine ? 'Thanks, we have your request' : 'Waiting for approval';
+      text.push(mine ? 'The communications team will review it and email you. Nothing else is needed from you right now.' : 'The communications team has not reviewed this yet.');
+    } else if (r.status === 'Needs Info') {
+      title = mine ? 'We have a question for you' : 'Waiting on more information';
+      if (mine) text.push('Reply to the email from the communications team' + (contact.email ? ' (' + contact.email + ')' : '') + ', or use "Change or cancel this request" below.');
+    } else if (r.status === 'Declined') {
+      title = 'This request was not approved';
+      if (contact.email) text.push('Questions? Contact ' + (contact.name || 'the communications team') + ' at ' + contact.email + '.');
+    } else if (r.status === 'Cancelled') {
+      title = 'This request was cancelled';
+    } else if (r.status === 'Done') {
+      title = 'This request is complete';
+      text.push('Thank you! If you have not yet, add a few notes about how it went.');
+    } else if (myOpen.length) {
+      var n = myOpen[0];
+      title = 'You have ' + myOpen.length + ' task' + (myOpen.length > 1 ? 's' : '') + ' on this plan';
+      text.push('Next: ' + n.task + ', ' + pretty(n.dueDate) + '. Check each task off in "The plan" below when it is done.');
+    } else if (r.designState === 'Revising') {
+      title = 'The designer is making your changes';
+      text.push('You will get an email when the updated design is ready to look at.');
+    } else {
+      title = 'Nothing is needed from you right now';
+      text.push(mine ? 'The communications team is working on the plan below. We will email you if we need anything.' : 'The plan is under way.');
+    }
+    return el('div', { class: 'next' }, [el('h3', { text: title })]
+      .concat(r.messageToRequester ? [el('div', { class: 'notice info', style: 'margin:8px 0', text: r.messageToRequester })] : [])
+      .concat(text.map(function (t) { return el('p', { text: t }); }))
+      .concat(extra ? [extra] : []));
+  }
+
+  /** Everything the requester typed in, tucked away until wanted. */
+  function submittedDetails(r, can, u) {
+    var fields = [
+      ['Type', { Promotion: 'Promote an event or ministry', Series: 'Sermon series', Design: 'Design only' }[r.requestType] || r.requestType],
+      ['Level', levelText(r)],
+      u.isAdmin ? ['Promotion style', r.mode] : null,
+      ['Submitted', prettyStamp(r.submitted)],
+      ['Who it is for', r.whoFor], ['How much of the church', r.reach], ['Invites guests', r.bridge],
+      ['Big idea', r.bigIdea], ['Scripture', r.scripture], ['Number of weeks', r.seriesWeeks], ['Weekly titles', r.weeklyTitles],
+      ['The one next step', [r.nextStepType, r.oneNextStep].filter(Boolean).join(': ')], ['Story', r.story],
+      ['Time and location', r.timeLocation], ['Needs registration', r.registration], ['Key details', r.details],
+      ['Needs design', r.requestType === 'Promotion' ? r.needsDesign : ''], ['Design pieces', r.designItems], ['Sizes and specs', r.designSpecs],
+      ['Text to include', r.textToInclude], ['Is the text final?', r.textFinal], ['Look and feel', r.visualDirection],
+      ['Examples', r.inspiration], ['Anything else', r.anythingElse], ['Results', r.results]
+    ].filter(Boolean);
+    var dl = el('dl', { class: 'kv' });
+    fields.forEach(function (f) { if (f[1]) { dl.appendChild(el('dt', { text: f[0] })); dl.appendChild(el('dd', { text: f[1] })); } });
+    var det = el('details', { class: 'more' }, [el('summary', { text: 'What was submitted' }), dl]);
+    if (can.review) det.open = true;
+    return det;
   }
 
   /** Admin: pick who owns a task. */
@@ -1079,20 +1301,20 @@
   }
 
   function reviewPanel(r) {
-    var tierSel = el('select', {}, S.boot.tiers.map(function (t) {
-      return el('option', { value: t, text: S.boot.tierInfo[t].label + (t === r.suggestedTier ? ' — suggested' : ''), selected: t === r.suggestedTier ? 'selected' : null });
+    var tierSel = el('select', { id: 'reviewLevel' }, S.boot.tiers.map(function (t) {
+      return el('option', { value: t, text: (LEVEL_NAMES[t] || t) + (t === r.suggestedTier ? ' (what they chose)' : ''), selected: t === r.suggestedTier ? 'selected' : null });
     }));
-    var info = el('div', { class: 'muted', style: 'font-size:13px;margin:-4px 0 10px' });
+    var info = el('p', { class: 'muted', style: 'font-size:14px;margin:-4px 0 12px' });
     function runway() {
       var need = S.boot.tierInfo[tierSel.value].runway, have = daysAway(r.eventDate);
-      info.textContent = S.boot.tierInfo[tierSel.value].mode + ' · ' + have + ' days of runway; this tier needs ' + need + (have < need ? ' — the plan will be compressed.' : '.');
-      info.style.color = have < need ? '#9a5b00' : '';
+      info.textContent = have + ' days until the date. This level usually needs ' + need + '.' + (have < need ? ' Early steps will be moved up to fit.' : '');
+      info.style.color = have < need ? 'var(--warn)' : '';
     }
     tierSel.addEventListener('change', runway);
     runway();
-    var msg = el('textarea', { rows: 2, placeholder: 'Optional for approval; required when asking for more info.' });
+    var msg = el('textarea', { id: 'reviewMessage', rows: 2, placeholder: 'Optional when approving. Needed when asking a question.' });
     function act(action, label) {
-      var b = el('button', { class: action === 'approve' ? 'primary' : action === 'decline' ? 'danger' : 'secondary', text: label });
+      var b = el('button', { type: 'button', class: action === 'approve' ? 'primary' : action === 'decline' ? 'danger' : 'secondary', text: label });
       b.addEventListener('click', function () {
         var done = busy(b);
         var decision = { action: action, tier: tierSel.value, message: msg.value };
@@ -1104,66 +1326,80 @@
           throw e;
         }).then(function (res) {
           done();
-          if (res) reload(r.requestId, action === 'approve' ? 'Approved — the plan is built and everyone has been notified.' : 'Saved and the requester was emailed.');
+          if (res) reload(r.requestId, action === 'approve' ? 'Approved. The plan is made and everyone with a task got an email.' : 'Saved, and the requester was emailed.');
         }).catch(function (e) { done(); fail(e); });
       });
       return b;
     }
-    return el('div', { class: 'panel attn' }, [
+    return el('div', { class: 'next' }, [
       el('h3', { text: 'Review this request' }),
-      el('label', {}, ['Tier', tierSel]), info,
-      el('label', {}, ['Message to the requester', msg]),
-      el('div', { class: 'btn-row' }, [act('approve', 'Approve & build plan'), act('needsInfo', 'Ask for more info'), act('decline', 'Decline')])
+      el('p', { class: 'muted', text: 'Read what was submitted below, then choose the level and approve it, ask a question, or decline it. The requester gets an email either way.' }),
+      el('div', { class: 'panel', style: 'border:0;padding:0;margin-top:8px' }, [
+        el('label', { for: 'reviewLevel' }, ['Level', tierSel]), info,
+        el('label', { for: 'reviewMessage' }, ['Message to ' + (r.requester ? first(r.requester) : 'the requester'), msg])
+      ]),
+      el('div', { class: 'btn-row' }, [act('approve', 'Approve and make the plan'), act('needsInfo', 'Ask a question'), act('decline', 'Decline')])
     ]);
   }
 
   function heldPanel(r) {
-    var note = el('textarea', { rows: 2, placeholder: 'Note to the requester if you decline the extra round' });
-    return el('div', { class: 'panel attn' }, [
-      el('h3', { text: 'Extra design round requested' }),
+    var note = el('textarea', { id: 'heldNote', rows: 2, placeholder: 'Only needed if you say no' });
+    return el('div', { class: 'next' }, [
+      el('h3', { text: 'More design changes were requested' }),
+      el('p', { class: 'muted', text: 'This request has already used the ' + S.boot.includedRounds + ' rounds of changes that are included. Allow one more round?' }),
       el('pre', { class: 'log', text: r.heldFeedback }),
-      el('label', { style: 'margin-top:10px' }, ['Note', note]),
+      el('label', { for: 'heldNote', style: 'display:block;font-weight:600;margin-top:12px' }, ['Note to the requester', note]),
       el('div', { class: 'btn-row' }, [
-        actionBtn('primary', 'Allow extra round', function () { return api('apiReleaseHeldFeedback', r.requestId, true, ''); }, r.requestId, 'Sent to the designer.'),
-        actionBtn('secondary', 'Decline', function () { return api('apiReleaseHeldFeedback', r.requestId, false, note.value); }, r.requestId, 'The requester was asked to approve the current version.')
+        actionBtn('primary', 'Yes, send to the designer', function () { return api('apiReleaseHeldFeedback', r.requestId, true, ''); }, r.requestId, 'Sent to the designer.'),
+        actionBtn('secondary', 'No, keep the current design', function () { return api('apiReleaseHeldFeedback', r.requestId, false, note.value); }, r.requestId, 'The requester was asked to approve the current design.')
       ])
     ]);
   }
 
-  function designPanel(r, can, d) {
-    if (!/^yes/i.test(r.needsDesign) || r.status === 'Needs Review') return null;
-    var p = el('div', { class: 'panel' + (can.decideDesign ? ' attn' : '') }, [
-      el('h3', { text: 'Design' }),
-      el('div', { class: 'sub', text: [d.designerName ? 'Designer: ' + d.designerName : '', r.designState ? 'Status: ' + r.designState : '',
-        +r.designRound ? 'Round ' + r.designRound + ' of ' + S.boot.includedRounds + ' included' : ''].filter(Boolean).join(' · ') })
-    ]);
+  /** The requester's (or admin's) design review: one clear choice. */
+  function designReviewBox(r) {
+    var round = +r.designRound || 0;
     var row = el('div', { class: 'btn-row' });
-    if (can.decideDesign) {
-      p.appendChild(el('p', { text: 'A draft is ready. Look it over in the Drive folder, then approve it or send all your changes in one message.' }));
-      if (r.designFolder) row.appendChild(el('a', { class: 'secondary', href: r.designFolder, target: '_blank', rel: 'noopener', text: 'Open the draft' }));
-      row.appendChild(actionBtn('primary', 'Approve design', function () { return api('apiApproveDesign', r.requestId); }, r.requestId, 'Design approved — the designer will deliver the final files.'));
-      row.appendChild(el('button', { class: 'secondary', text: 'Request changes', onclick: function () { feedbackModal(r); } }));
-    }
-    if (can.deliver) {
-      if (['Approved', 'Delivered'].indexOf(r.designState) < 0) row.appendChild(uploadBtn(r, 'draft', r.designState === 'Revising' ? 'Upload Round ' + r.designRound + ' update' : 'Upload draft for review'));
-      if (['Approved', 'Delivered'].indexOf(r.designState) >= 0 || can.admin) row.appendChild(uploadBtn(r, 'final', 'Upload final files'));
-      row.appendChild(uploadBtn(r, 'file', 'Add other files'));
-    }
-    if (row.children.length) p.appendChild(row);
-    return p;
+    if (r.designFolder) row.appendChild(el('a', { class: 'secondary', href: r.designFolder, target: '_blank', rel: 'noopener', text: 'Look at the draft' }));
+    row.appendChild(actionBtn('primary', 'Approve the design', function () { return api('apiApproveDesign', r.requestId); }, r.requestId, 'Design approved. The designer will send the final files.'));
+    row.appendChild(el('button', { class: 'secondary', type: 'button', text: 'Ask for changes', onclick: function () { feedbackModal(r); } }));
+    return el('div', { class: 'next' }, [
+      el('h3', { text: round ? 'Your updated design is ready' : 'Your design draft is ready' }),
+      el('p', { text: 'Take a look, then choose one: approve it, or ask for changes. If you ask for changes, put them all in one message.' }),
+      S.boot.includedRounds ? el('p', { class: 'muted', text: round + ' of ' + S.boot.includedRounds + ' included rounds of changes used.' }) : null,
+      row
+    ]);
+  }
+
+  /** Designer / comms: deliver drafts and finals. */
+  function designerPanel(r, d) {
+    if (!/^yes/i.test(r.needsDesign)) return el('span');
+    var st = r.designState;
+    var row = el('div', { class: 'btn-row' });
+    var text;
+    if (st === 'Approved') { text = 'The design is approved. Upload the final files.'; row.appendChild(uploadBtn(r, 'final', 'Upload final files')); }
+    else if (st === 'Delivered') { text = 'Final files were delivered.'; }
+    else if (st === 'In Review') { text = 'The draft is with ' + (r.requester || 'the requester') + ' for review.'; }
+    else if (st === 'Feedback Held') { text = 'Waiting for the communications team to decide on extra changes.'; }
+    else if (st === 'Revising') { text = 'Changes were requested (round ' + r.designRound + '). Upload the update when it is ready.'; row.appendChild(uploadBtn(r, 'draft', 'Upload the update')); }
+    else { text = 'Upload a draft when it is ready. ' + (r.requester || 'The requester') + ' will be asked to review it.'; row.appendChild(uploadBtn(r, 'draft', 'Upload a draft for review')); }
+    if (S.boot.user.isAdmin && st !== 'Approved' && st !== 'Delivered') row.appendChild(uploadBtn(r, 'final', 'Upload final files'));
+    row.appendChild(uploadBtn(r, 'file', 'Add other files'));
+    return el('div', { class: 'panel' }, [el('h3', { text: 'Design' }),
+      el('p', { class: 'muted', text: (d.designerName ? 'Designer: ' + d.designerName + '. ' : '') + text }), row]);
   }
 
   function uploadBtn(r, stage, label) {
     var input = el('input', { type: 'file', multiple: true, style: 'display:none' });
-    var btn = el('button', { class: stage === 'file' ? 'secondary' : 'primary', text: label, onclick: function () { input.click(); } });
+    var btn = el('button', { type: 'button', class: stage === 'file' ? 'secondary' : 'primary', text: label, onclick: function () { input.click(); } });
     input.addEventListener('change', function () {
       if (!input.files.length) return;
       var done = busy(btn, 'Uploading…');
       readFiles(input).then(function (files) { return api('apiUploadFiles', r.requestId, files, stage); })
         .then(function (res) {
           done();
-          reload(r.requestId, stage === 'draft' ? 'Draft uploaded — ' + (r.requester || 'the requester') + ' has been asked to review it.' :
-            stage === 'final' ? 'Final files delivered.' : res.count + ' file(s) added.');
+          reload(r.requestId, stage === 'draft' ? 'Draft uploaded. ' + (r.requester || 'The requester') + ' was emailed to review it.' :
+            stage === 'final' ? 'Final files delivered.' : res.count + (res.count === 1 ? ' file' : ' files') + ' added.');
         })
         .catch(function (e) { done(); fail(e); input.value = ''; });
     });
@@ -1171,21 +1407,21 @@
   }
 
   function resultsCard(r) {
-    var ta = el('textarea', { rows: 3, placeholder: 'Attendance, sign-ups, stories, what to do differently…' });
+    var ta = el('textarea', { id: 'resultsText', rows: 3, placeholder: 'How many came or signed up, a story, and anything to do differently next time' });
     ta.value = r.results || '';
-    return el('div', { class: 'card' }, [el('h3', { text: 'Results (after the event)' }), ta, el('div', { class: 'btn-row' }, [
-      actionBtn('secondary', 'Save results', function () { return api('apiSaveResults', r.requestId, ta.value); }, r.requestId, 'Results saved.')
+    return el('div', { class: 'card' }, [el('h3', { text: 'How did it go?' }), el('p', { class: 'muted', text: 'A few notes help us plan next time.' }), ta, el('div', { class: 'btn-row' }, [
+      actionBtn('secondary', 'Save notes', function () { return api('apiSaveResults', r.requestId, ta.value); }, r.requestId, 'Notes saved. Thank you!')
     ])]);
   }
 
   function feedbackModal(r) {
     var body = openModal();
     renderForm(body, S.boot.forms.feedback, {
-      submitLabel: 'Send changes', files: 'Marked-up screenshots or files (optional)',
+      submitLabel: 'Send my changes', files: 'Screenshots or files that show the changes',
       submit: function (answers, files) { return api('apiDesignFeedback', r.requestId, answers, files); },
       onDone: function (res) {
         closeModal();
-        reload(r.requestId, res.held ? 'This request has used its included rounds, so the communications team will review your feedback first.' : 'Changes sent to the designer as Round ' + res.round + '.');
+        reload(r.requestId, res.held ? 'Thanks. This request has used its included rounds of changes, so the communications team will look at your note first.' : 'Your changes were sent to the designer.');
       }
     });
   }
@@ -1193,27 +1429,27 @@
   function changeModal(r) {
     var body = openModal();
     renderForm(body, S.boot.forms.change, {
-      submitLabel: 'Send change',
+      submitLabel: 'Send',
       submit: function (answers) { return api('apiRequestChange', r.requestId, answers); },
       onDone: function (res) {
         closeModal();
-        reload(r.requestId, res.status === 'Cancelled' ? 'Request cancelled.' : res.pendingDate ? 'Change sent. The communications team will confirm the new date.' : 'Change saved and the communications team was notified.');
+        reload(r.requestId, res.status === 'Cancelled' ? 'The request was cancelled.' : res.pendingDate ? 'Sent. The communications team will confirm the new date.' : 'Sent to the communications team.');
       }
     });
   }
 
   function timelineList(tasks, eventDate) {
     var list = tasks.filter(function (t) { return !t.cancelled; });
-    if (!list.length) return el('div', { class: 'muted', text: 'No timeline yet.' });
+    if (!list.length) return el('div', { class: 'muted', text: 'Dates appear here once the request is approved.' });
     var ul = el('ul', { class: 'tl' }), shown = false;
-    function eventLi() { return el('li', { class: 'event' }, [el('div', { class: 'date', text: pretty(eventDate) }), el('div', { class: 'what', text: 'Event / launch day' })]); }
+    function eventLi() { return el('li', { class: 'event' }, [el('div', { class: 'date', text: pretty(eventDate) }), el('div', { class: 'what', text: 'The event' })]); }
     list.forEach(function (t) {
       if (!shown && eventDate && t.dueDate > eventDate) { ul.appendChild(eventLi()); shown = true; }
       var late = !t.done && daysAway(t.dueDate) < 0;
       ul.appendChild(el('li', { class: t.done ? 'done' : late ? 'late' : '' }, [
         el('div', { class: 'date', text: pretty(t.dueDate) + (late ? ' · overdue' : '') }),
         el('div', { class: 'what', text: t.task }),
-        el('div', { class: 'meta', text: [t.channel, t.assigneeName].filter(Boolean).join(' · ') })
+        el('div', { class: 'meta', text: isMe(t.assigneeEmail) ? 'You' : t.assigneeName })
       ]));
     });
     if (!shown && eventDate) ul.appendChild(eventLi());
@@ -1236,7 +1472,7 @@
       var role = el('select', {}, a.roles.map(function (x) { return el('option', { value: x, text: x, selected: x === (p.role || 'Staff') ? 'selected' : null }); }));
       var min = el('input', { value: p.ministry || '' });
       var active = el('select', {}, ['Yes', 'No'].map(function (x) { return el('option', { value: x, text: x, selected: x === (p.active || 'Yes') ? 'selected' : null }); }));
-      var save = el('button', { class: 'secondary', text: p.email ? 'Save' : 'Add' });
+      var save = el('button', { class: 'secondary small', type: 'button', text: p.email ? 'Save' : 'Add person' });
       save.addEventListener('click', function () {
         var done = busy(save);
         api('apiSavePerson', { email: email.value, name: name.value, role: role.value, ministry: min.value, active: active.value })
@@ -1248,9 +1484,16 @@
     tbody.appendChild(personRow({}));
     box.appendChild(el('div', { class: 'card' }, [
       el('h2', { text: 'People' }),
-      el('p', { class: 'muted', text: 'Add anyone who should use the app, with or without a church email. They sign in with a code sent to that address. Communications = admin (reviews requests, owns "Comms" tasks). Designer gets Level 1 and Series design work. Pastor gets pastor steps on series. Everyone else is Staff. Set Active to No to remove someone\'s access.' }),
+      el('p', { class: 'muted', text: 'Everyone who can sign in. Add volunteers and outside helpers here; any email address works, and they sign in with a code sent to it.' }),
+      el('ul', { class: 'muted', style: 'margin:0 0 12px;padding-left:20px;font-size:15px' }, [
+        el('li', { text: 'Communications: approves requests and can change anything.' }),
+        el('li', { text: 'Designer: gets the design work for the levels listed in the settings below.' }),
+        el('li', { text: 'Pastor: gets the pastor steps for sermon series, and can see all requests.' }),
+        el('li', { text: 'Staff: everyone else, including volunteer leaders.' }),
+        el('li', { text: 'To remove someone, set "Can sign in" to No.' })
+      ]),
       el('div', { style: 'overflow-x:auto' }, [el('table', { class: 'people' }, [
-        el('thead', {}, [el('tr', {}, ['Name', 'Email', 'Role', 'Ministry', 'Active', ''].map(function (h) { return el('th', { text: h }); }))]), tbody])])
+        el('thead', {}, [el('tr', {}, ['Name', 'Email', 'Role', 'Ministry', 'Can sign in', ''].map(function (h) { return el('th', { text: h }); }))]), tbody])])
     ]));
     // Settings
     var inputs = {};
@@ -1262,14 +1505,14 @@
       grid.appendChild(el('div', { class: 'k', text: s.key }));
       grid.appendChild(el('div', {}, [input, s.help ? el('div', { class: 'h', text: s.help }) : null]));
     });
-    var saveBtn = el('button', { class: 'primary', text: 'Save settings' });
+    var saveBtn = el('button', { class: 'primary', type: 'button', text: 'Save settings' });
     saveBtn.addEventListener('click', function () {
       var changes = {};
       a.settings.forEach(function (s) { if (inputs[s.key].value !== s.value) changes[s.key] = inputs[s.key].value; });
       var done = busy(saveBtn);
       api('apiSaveSettings', changes).then(function () { done(); notice('Settings saved. Reload the page to see brand changes.'); }).catch(function (e) { done(); fail(e); });
     });
-    box.appendChild(el('div', { class: 'card' }, [el('h2', { text: 'Settings' }), grid, el('div', { class: 'actions' }, [saveBtn]),
+    box.appendChild(el('div', { class: 'card' }, [el('h2', { text: 'Settings' }), el('p', { class: 'muted', text: 'These change how the app works for everyone.' }), grid, el('div', { class: 'actions' }, [saveBtn]),
       el('p', { class: 'muted', style: 'margin-top:16px' }, ['All data is stored in ', el('a', { href: a.dataUrl, target: '_blank', rel: 'noopener', text: 'the app\'s data file' }), ' (locked; for backups and exports).'])]));
   }
 })();

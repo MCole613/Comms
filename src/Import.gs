@@ -55,7 +55,7 @@ function importHub_(hub) {
     if (i > 0 && r[3]) ministries.push(String(r[3]).trim());
   });
   var settings = {};
-  ['Brand header text', 'Brand header color', 'Brand header text color', 'Brand accent color', 'Brand font', 'Brand header font',
+  ['Brand header text', 'Brand header color', 'Brand header text color', 'Brand accent color',
     'Brand footer text', 'Designer handles', 'Sprint cap per year', 'Included revision rounds', 'Revision turnaround days', 'Review window days']
     .forEach(function (k) { if (cfg[k]) settings[k] = cfg[k]; });
   if (cfg['Master calendar link']) settings['Master calendar ID'] = calendarIdFrom_(cfg['Master calendar link']);

@@ -18,14 +18,11 @@ function include(name) { return HtmlService.createHtmlOutputFromFile(name).getCo
 function formLogicSource() { return visibleSections.toString(); }
 
 function brandOf_(s) {
-  function font(k, d) { var v = String(s[k] || '').trim(); return /^[A-Za-z0-9 ]{2,40}$/.test(v) ? v : d; }
   return {
     headerText: String(s['Brand header text'] || 'Communications').slice(0, 80),
     headerColor: color_(s['Brand header color'], '#00b5e2'),
     headerTextColor: color_(s['Brand header text color'], '#ffffff'),
-    accent: color_(s['Brand accent color'], '#00b5e2'),
-    font: font('Brand font', 'Georgia'),
-    headerFont: font('Brand header font', 'Montserrat')
+    accent: color_(s['Brand accent color'], '#00b5e2')
   };
 }
 
@@ -83,6 +80,7 @@ function apiBootstrap() {
     sprintCap: Number(s['Sprint cap per year']) || 0,
     includedRounds: Number(s['Included revision rounds']) || 0,
     designerName: (roleHolder_(ROLES.DESIGNER, d.people) || {}).name || 'Designer',
+    contact: (function (p) { return p ? { name: p.name, email: p.email } : {}; })(roleHolder_(ROLES.ADMIN, d.people)),
     ministries: splitList_(s['Ministries']),
     forms: { request: formWithMinistries_(s), feedback: FORMS.feedback, change: FORMS.change },
     people: d.user.isAdmin ? d.people.map(clean_) : [],
@@ -210,9 +208,10 @@ function apiCalendar(month) {
 function apiAdminData() {
   var user = currentUser_();
   assertAdmin_(user);
+  var retired = ['Brand font', 'Brand header font']; // the app now uses one plain system font
   var values = sheet_(TABLES.SETTINGS).getDataRange().getValues().slice(1).map(function (r) {
     return { key: String(r[0]), value: String(r[1]), help: String(r[2] || '') };
-  }).filter(function (x) { return x.key; });
+  }).filter(function (x) { return x.key && retired.indexOf(x.key) < 0; });
   return {
     settings: values,
     people: readTable_(TABLES.PEOPLE).map(clean_),
