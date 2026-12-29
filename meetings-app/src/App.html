@@ -29,8 +29,28 @@
   /* Signed-in calls all go through the server's call(token, name, args). */
   var TOKEN_KEY = 'calvaryMeetingsToken';
   function loadToken() { try { return localStorage.getItem(TOKEN_KEY) || ''; } catch (e) { return ''; } }
-  function saveToken(t) { S.token = t; try { if (t) localStorage.setItem(TOKEN_KEY, t); else localStorage.removeItem(TOKEN_KEY); } catch (e) { /* memory only */ } }
+  function saveToken(t) { S.token = t; tellInstaller(t); try { if (t) localStorage.setItem(TOKEN_KEY, t); else localStorage.removeItem(TOKEN_KEY); } catch (e) { /* memory only */ } }
   S.token = loadToken();
+
+  /* When the app runs inside the installable page, phones may forget what this inner page saves.
+     So the install page keeps the sign-in. Messages only ever go to that one address. */
+  function tellInstaller(t) {
+    if (window.INSTALL_ORIGIN && window.top !== window) window.top.postMessage({ type: 'meetings-save', token: t || '' }, window.INSTALL_ORIGIN);
+  }
+  function askInstaller() {
+    if (S.token || !window.INSTALL_ORIGIN || window.top === window) return Promise.resolve();
+    return new Promise(function (done) {
+      function hear(e) {
+        if (e.origin !== window.INSTALL_ORIGIN || e.source !== window.top || !e.data || e.data.type !== 'meetings-token') return;
+        window.removeEventListener('message', hear);
+        S.token = String(e.data.token || '');
+        done();
+      }
+      window.addEventListener('message', hear);
+      window.top.postMessage({ type: 'meetings-ask' }, window.INSTALL_ORIGIN);
+      setTimeout(done, 1500);
+    });
+  }
 
   function rawCall(fn, args) {
     return new Promise(function (resolve, reject) {
@@ -124,7 +144,7 @@
   function isMe(email) { return S.boot && email === S.boot.user.email; }
 
   /* ================= navigation ================= */
-  var loaders = { meetings: loadMeetings, admin: loadAdmin };
+  var loaders = { meetings: loadMeetings, links: loadLinks, admin: loadAdmin };
   function show(view) {
     document.querySelectorAll('.view').forEach(function (v) { v.classList.toggle('active', v.id === 'view-' + view); });
     document.querySelectorAll('.tab').forEach(function (t) { t.classList.toggle('active', t.dataset.view === view); });
@@ -141,6 +161,7 @@
     $('#menuBtn').setAttribute('aria-expanded', open ? 'true' : 'false');
     $('#menuBtn').textContent = open ? 'Close menu' : 'Menu';
   });
+  $('#createBtn').addEventListener('click', function () { withMeetings(function () { newMeeting(); }); });
   $('#meetingBack').addEventListener('click', function () { show('meetings'); });
   $('#modalClose').addEventListener('click', closeModal);
   $('#modal').addEventListener('click', function (e) { if (e.target.id === 'modal') closeModal(); });
@@ -152,7 +173,7 @@
     // Meeting guests and booking links open without signing in.
     google.script.url.getLocation(function (loc) {
       var p = (loc && loc.parameter) || {};
-      if (p.m || p.book) openPublic(p); else startApp();
+      if (p.m || p.book) openPublic(p); else askInstaller().then(startApp);
     });
   }
   function startApp() {
@@ -293,7 +314,7 @@
 
   /* ================= meetings ================= */
   var LENGTHS = [15, 20, 30, 45, 60, 90, 120, 180];
-  var REMINDERS = [[10080, '1 week before'], [2880, '2 days before'], [1440, '1 day before'], [180, '3 hours before'], [60, '1 hour before'], [30, '30 minutes before']];
+  var REMINDERS = [[10080, '1 week before'], [2880, '2 days before'], [1440, '24 hours before'], [180, '3 hours before'], [60, '1 hour before'], [30, '30 minutes before']];
   function lengthText(n) { n = +n; return n < 60 ? n + ' minutes' : n === 60 ? '1 hour' : (n / 60) + ' hours'; }
   function clock(hhmm) { var h = +hhmm.slice(0, 2); return ((h % 12) || 12) + ':' + hhmm.slice(3, 5) + (h < 12 ? ' AM' : ' PM'); }
   function phoneText(p) { var x = /^\+1(\d{3})(\d{3})(\d{4})$/.exec(p || ''); return x ? x[1] + '-' + x[2] + '-' + x[3] : p; }
@@ -312,19 +333,21 @@
     var node = el('div', { class: 'chips' }, WEEKDAYS.map(function (d, i) { var c = check(d.slice(0, 3), on.indexOf(i) >= 0); c.input.setAttribute('aria-label', d); boxes.push(c.input); return c.node; }));
     return { node: node, value: function () { return boxes.map(function (b, i) { return b.checked ? i : -1; }).filter(function (i) { return i >= 0; }); } };
   }
-  function reminderPicker(smsReady, via, on) {
+  function reminderPicker(smsReady, via, on, askPhone) {
     var boxes = REMINDERS.map(function (r) { var c = check(r[1], on.indexOf(r[0]) >= 0); c.min = r[0]; return c; });
+    var ask = el('select', { 'data-f': 'askPhone' }, options([['required', 'Required'], ['optional', 'Optional'], ['no', 'Don\'t ask']], askPhone || 'optional'));
     var sel = el('select', {}, options([['both', 'Text and email'], ['text', 'Text (email if they have no number)'], ['email', 'Email']], via));
     return {
       node: el('div', {}, [
-        el('div', { class: 'q' }, [el('span', { class: 'qt', text: 'Send reminders' }), el('div', { class: 'opts grid' }, boxes.map(function (b) { return b.node; }))]),
-        field('How to remind people', sel, smsReady ? null : 'Texting is not set up yet, so reminders go by email for now.')
+        field('Ask guests for a mobile number', ask),
+        el('div', { class: 'q' }, [el('span', { class: 'qt', text: 'Send a reminder' }), el('div', { class: 'opts grid' }, boxes.map(function (b) { return b.node; }))]),
+        field('Remind by', sel, smsReady ? 'Texts go to guests who say yes to them. Everyone else gets an email.' : 'Texting is not set up yet, so reminders go by email for now.')
       ]),
-      read: function (o) { o.remindVia = sel.value; o.reminders = boxes.filter(function (b) { return b.input.checked; }).map(function (b) { return b.min; }); }
+      read: function (o) { o.askPhone = ask.value; o.remindVia = sel.value; o.reminders = boxes.filter(function (b) { return b.input.checked; }).map(function (b) { return b.min; }); }
     };
   }
   /** Read-only link with a Copy button. */
-  function copyBox(link) {
+  function copyBox(link, compact) {
     var i = el('input', { value: link, readonly: true, 'aria-label': 'Link' });
     var b = el('button', { class: 'secondary', type: 'button', text: 'Copy link' });
     b.addEventListener('click', function () {
@@ -334,22 +357,66 @@
       b.textContent = ok ? 'Copied' : 'Press copy';
       setTimeout(function () { b.textContent = 'Copy link'; }, 2500);
     });
-    return el('div', { class: 'copy' }, [i, b]);
+    if (compact) { i.className = 'sr'; i.tabIndex = -1; b.className = 'secondary small'; }
+    return el('div', { class: compact ? '' : 'copy' }, [i, b]);
   }
-  /** Buttons for each open time, grouped by day. */
-  function timeGrid(times, isOn, onPick) {
-    var box = el('div', {}), day = '', chips;
-    times.forEach(function (t) {
-      if (t.slice(0, 10) !== day) {
-        day = t.slice(0, 10);
-        chips = el('div', { class: 'chips' });
-        box.appendChild(el('div', { class: 'day-times' }, [el('div', { class: 'day-name', text: pretty(day) }), chips]));
-      }
-      var b = el('button', { type: 'button', class: 'chip' + (isOn(t) ? ' on' : ''), 'aria-pressed': isOn(t) ? 'true' : 'false', text: clock(t.slice(11)), 'data-t': t });
-      b.addEventListener('click', function () { onPick(t); });
-      chips.appendChild(b);
-    });
-    return box;
+  var ICONS = {
+    clock: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 7v5l3.5 2', pin: 'M12 21s7-6.3 7-11.5A7 7 0 0 0 5 9.500C5 14.700 12 21 12 21M12 7a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5',
+    video: 'M3 7h12v10H3zM15 11l6-3.500v9L15 13', globe: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18',
+    cal: 'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5'
+  };
+  function icon(name) {
+    var ns = 'http://www.w3.org/2000/svg', s = document.createElementNS(ns, 'svg'), p = document.createElementNS(ns, 'path');
+    s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'ico'); s.setAttribute('aria-hidden', 'true');
+    p.setAttribute('d', ICONS[name]); s.appendChild(p);
+    return s;
+  }
+  function fact(name, text) { return text ? el('div', { class: 'fact' }, [icon(name), el('span', {}, [text])]) : null; }
+  function endClock(t, mins) { var m = +t.slice(11, 13) * 60 + +t.slice(14, 16) + +mins; return clock(('0' + Math.floor(m / 60) % 24).slice(-2) + ':' + ('0' + m % 60).slice(-2)); }
+  function timeSpan(t, mins) { return clock(t.slice(11)) + ' to ' + endClock(t, mins) + ', ' + pretty(t.slice(0, 10)); }
+
+  /**
+   * Month calendar with that day's times beside it.
+   * o: times[], isOn(t), onPick(t), confirm (label for a second tap; omit to pick straight away), day
+   */
+  function timePicker(o) {
+    var days = {}, order = [];
+    o.times.forEach(function (t) { var k = t.slice(0, 10); if (!days[k]) { days[k] = []; order.push(k); } days[k].push(t); });
+    var day = o.day && days[o.day] ? o.day : order[0], month = day.slice(0, 7), armed = '';
+    var box = el('div', { class: 'picker' });
+    function move(n) { var d = parseDate(month + '-01'); d.setMonth(d.getMonth() + n); month = iso(d).slice(0, 7); draw(n < 0 ? '.cal-prev' : '.cal-next'); }
+    function draw(focus) {
+      clear(box);
+      var m = parseDate(month + '-01'), grid = el('div', { class: 'cal-grid' });
+      ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].forEach(function (d) { grid.appendChild(el('div', { class: 'cal-dow', text: d })); });
+      for (var i = 0; i < m.getDay(); i++) grid.appendChild(el('span'));
+      var last = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate();
+      for (var n = 1; n <= last; n++) (function (n) {
+        var k = month + '-' + ('0' + n).slice(-2), open = !!days[k], marked = open && o.isOn && days[k].some(o.isOn);
+        grid.appendChild(el('button', { type: 'button', class: 'cal-day' + (open ? ' open' : '') + (k === day ? ' on' : '') + (marked ? ' marked' : ''), disabled: !open, 'aria-pressed': k === day ? 'true' : 'false',
+          'aria-label': MONTHS[m.getMonth()] + ' ' + n + (open ? ', ' + plural(days[k].length, 'open time') : ', nothing open'), text: String(n), 'data-day': k,
+          onclick: function () { day = k; armed = ''; draw('.cal-day.on'); if (window.innerWidth < 700) list.scrollIntoView({ block: 'nearest' }); } }));
+      })(n);
+      var firstM = order[0].slice(0, 7), lastM = order[order.length - 1].slice(0, 7);
+      box.appendChild(el('div', { class: 'cal-side' }, [el('div', { class: 'cal-top' }, [
+        el('button', { type: 'button', class: 'cal-nav cal-prev', 'aria-label': 'Previous month', disabled: month <= firstM, text: '\u2039', onclick: function () { move(-1); } }),
+        el('div', { class: 'cal-month', text: MONTHS[m.getMonth()] + ' ' + m.getFullYear() }),
+        el('button', { type: 'button', class: 'cal-nav cal-next', 'aria-label': 'Next month', disabled: month >= lastM, text: '\u203a', onclick: function () { move(1); } })]), grid]));
+      var list = el('div', { class: 'slots' }, [el('div', { class: 'slots-day', text: pretty(day) })]);
+      var inner = el('div', { class: 'slot-list' });
+      days[day].forEach(function (t) {
+        var on = o.isOn && o.isOn(t);
+        var b = el('button', { type: 'button', class: 'slot' + (on ? ' on' : '') + (armed === t ? ' armed' : ''), 'aria-pressed': on || armed === t ? 'true' : 'false', text: clock(t.slice(11)), 'data-t': t });
+        b.addEventListener('click', function () {
+          if (o.confirm) { armed = t; draw('.slot-next'); } else { o.onPick(t); draw('.slot[data-t="' + t + '"]'); }
+        });
+        inner.appendChild(armed === t ? el('div', { class: 'slot-pair' }, [b, el('button', { type: 'button', class: 'slot-next', text: o.confirm, onclick: function () { o.onPick(t); } })]) : b);
+      });
+      list.appendChild(inner); box.appendChild(list);
+      if (focus) { var f = box.querySelector(focus); if (f && !f.disabled) f.focus({ preventScroll: true }); }
+    }
+    draw();
+    return { node: box, redraw: function () { draw(); } };
   }
 
   function meetingTag(m) {
@@ -360,10 +427,13 @@
   }
   function meetingRow(m) {
     var who = m.guests.slice(0, 3).join(', ') + (m.guests.length > 3 ? ' and ' + (m.guests.length - 3) + ' more' : '');
-    return el('div', { class: 'item clickable', onclick: function () { openMeeting(m.meetingId); } }, [
-      el('div', {}, [el('div', { class: 'title', text: m.title }),
-        el('div', { class: 'sub', text: [m.start || m.asked ? prettyStamp(m.start || m.asked) : '', who, isMe(m.host) ? '' : 'Host: ' + m.hostName].filter(Boolean).join(' · ') })]),
-      el('div', { class: 'right' }, [meetingTag(m)])
+    var when = m.start || m.asked, d = when && parseDate(when.slice(0, 10));
+    return el('button', { type: 'button', class: 'mrow', onclick: function () { openMeeting(m.meetingId); } }, [
+      el('span', { class: 'tile' + (m.status === 'Booked' ? ' booked' : '') }, d ? [el('span', { text: MONTHS[d.getMonth()].slice(0, 3) }), el('strong', { text: String(d.getDate()) })] : [icon('cal')]),
+      el('span', { class: 'mrow-main' }, [el('span', { class: 'title', text: m.title }),
+        el('span', { class: 'sub', text: when ? WEEKDAYS[d.getDay()] + ', ' + clock(when.slice(11)) + ' to ' + endClock(when, m.length) : 'Finding a time' }),
+        el('span', { class: 'sub', text: who + (isMe(m.host) ? '' : ' · Host: ' + m.hostName) })]),
+      meetingTag(m)
     ]);
   }
 
@@ -373,69 +443,90 @@
     api('apiMeetings').then(function (d) {
       S.mtg = d;
       clear(box);
-      box.appendChild(el('div', { class: 'page-head' }, [
-        el('div', {}, [el('h2', { text: 'Meetings' }), el('p', { class: 'muted', text: 'Find a time that works, send the calendar invite, and remind people by text and email.' })]),
-        el('button', { class: 'primary', type: 'button', id: 'newMeeting', text: 'Schedule a meeting', onclick: function () { newMeeting(); } })
-      ]));
-      if (!d.smsReady && S.boot.user.isAdmin) box.appendChild(el('div', { class: 'notice info', text: 'Text messages are not set up yet, so everything goes by email. The setup steps are in the README, under "Text messages".' }));
-      var now = S.boot.today;
-      function group(title, list, empty) {
-        if (!list.length && !empty) return;
-        var c = el('div', { class: 'card' }, [el('h3', { text: title })]);
-        if (!list.length) c.appendChild(el('div', { class: 'empty', text: empty }));
-        list.forEach(function (m) { c.appendChild(meetingRow(m)); });
-        box.appendChild(c);
+      var today = S.boot.today, is = function (st) { return d.meetings.filter(function (m) { return m.status === st; }); };
+      var pending = is('Requested').concat(is('Waiting for answers'));
+      var soon = is('Booked').filter(function (m) { return m.start.slice(0, 10) >= today; }).sort(function (a, b) { return a.start < b.start ? -1 : 1; });
+      var past = d.meetings.filter(function (m) { return m.status === 'Cancelled' || m.status === 'Declined' || (m.status === 'Booked' && m.start.slice(0, 10) < today); });
+      var tabs = [['pending', 'Pending', pending, 'Nothing is waiting. When someone asks to meet, or you send out times, it shows up here.'],
+        ['soon', 'Upcoming', soon, 'No meetings booked yet.'], ['past', 'Past', past, 'Past and cancelled meetings show up here.']];
+      var on = S.tab || (pending.length ? 'pending' : 'soon'), list = el('div', { class: 'card flush' }), bar = el('div', { class: 'subtabs' });
+      function draw() {
+        clear(bar); clear(list);
+        tabs.forEach(function (t) {
+          bar.appendChild(el('button', { type: 'button', class: t[0] === on ? 'on' : '', 'aria-pressed': t[0] === on ? 'true' : 'false', 'data-tab': t[0], text: t[1] + (t[0] !== 'past' && t[2].length ? ' (' + t[2].length + ')' : ''), onclick: function () { S.tab = on = t[0]; draw(); } }));
+          if (t[0] !== on) return;
+          if (!t[2].length) list.appendChild(el('div', { class: 'empty', text: t[3] }));
+          t[2].slice(0, 60).forEach(function (m) { list.appendChild(meetingRow(m)); });
+        });
       }
-      var is = function (st) { return d.meetings.filter(function (m) { return m.status === st; }); };
-      var soon = is('Booked').filter(function (m) { return m.start.slice(0, 10) >= now; }).sort(function (a, b) { return a.start < b.start ? -1 : 1; });
-      var rest = d.meetings.filter(function (m) { return m.status === 'Cancelled' || m.status === 'Declined' || (m.status === 'Booked' && m.start.slice(0, 10) < now); });
-      group('People asking to meet with you', is('Requested'));
-      group('Finding a time', is('Waiting for answers'));
-      group('Coming up', soon, 'No meetings booked yet.');
-      box.appendChild(bookingCard(d));
-      if (rest.length) box.appendChild(el('div', { class: 'card' }, [el('details', { class: 'more', style: 'margin:0;border:0;padding:0' }, [el('summary', { text: 'Past and cancelled' })].concat(rest.slice(0, 40).map(meetingRow)))]));
+      box.appendChild(el('div', { class: 'page-head' }, [el('h1', { text: 'Meetings' })]));
+      if (!d.smsReady && S.boot.user.isAdmin) box.appendChild(el('div', { class: 'notice info', text: 'Text messages are not set up yet, so everything goes by email. The setup steps are in the README, under "Text messages".' }));
+      box.appendChild(bar); box.appendChild(list);
+      draw();
     }).catch(function (e) { clear(box); fail(e); });
   }
 
-  /** "Let people outside book time with you" */
-  function bookingCard(d) {
-    var b = d.booking, on = b && b.active === 'Yes';
-    var form = el('form', { hidden: true, novalidate: true });
-    var open = el('button', { class: 'secondary', type: 'button', id: 'bookingSetup', text: b ? 'Change settings' : 'Set up my link', onclick: function () { form.hidden = !form.hidden; } });
-    var v = b || {};
-    var active = check('My booking link is on', b ? on : true);
-    var approve = check('Ask me before a time is booked (recommended)', v.approve !== 'No');
+  /* ---- booking links: one card for each kind of meeting ---- */
+  function loadLinks() {
+    var box = $('#links');
+    spinner(box);
+    api('apiMeetings').then(function (d) {
+      S.mtg = d;
+      clear(box);
+      box.appendChild(el('div', { class: 'page-head' }, [
+        el('div', {}, [el('h1', { text: 'Booking links' }), el('p', { class: 'muted', text: 'Send one to anyone who wants to meet with you. They see only your open times, never what is on your calendar.' })]),
+        d.links.length ? el('button', { class: 'secondary', type: 'button', id: 'newLink', text: 'New booking link', onclick: function () { editLink(d); } }) : null]));
+      if (!d.links.length) {
+        box.appendChild(el('div', { class: 'card start' }, [el('h2', { text: 'Make your first booking link' }), el('p', { class: 'muted', text: 'Choose how long you meet and which hours are open. Then share one link instead of trading emails.' }),
+          el('button', { class: 'primary', type: 'button', id: 'newLink', text: 'New booking link', onclick: function () { editLink(d); } })]));
+        return;
+      }
+      box.appendChild(el('div', { class: 'link-grid' }, d.links.map(function (b) {
+        var on = b.active === 'Yes', days = b.weekdays.split(',').map(function (i) { return WEEKDAYS[+i].slice(0, 3); }).join(', ');
+        return el('article', { class: 'link-card' + (on ? '' : ' off') }, [
+          el('h2', { text: b.title }), el('p', { class: 'muted', text: lengthText(b.length) + ', ' + days + ', ' + clock(b.dayStart) + ' to ' + clock(b.dayEnd) }),
+          el('p', { class: 'muted', text: { required: 'Mobile number required', optional: 'Mobile number optional', no: 'Doesn\'t ask for a number' }[b.askPhone] + (b.approve === 'Yes' ? ' · You approve each one' : ' · Books right away') }),
+          on ? el('a', { href: b.link, target: '_blank', rel: 'noopener', text: 'View booking page' }) : el('span', { class: 'muted', text: 'Turned off' }),
+          el('div', { class: 'link-foot' }, [on ? copyBox(b.link, true) : null, el('button', { class: 'secondary small', type: 'button', text: 'Edit', onclick: function () { editLink(d, b); } })])
+        ]);
+      })));
+    }).catch(function (e) { clear(box); fail(e); });
+  }
+
+  function editLink(d, b) {
+    var box = clear($('#links')), v = b || {};
+    window.scrollTo(0, 0);
+    var title = el('input', { id: 'lTitle', value: v.title || '', placeholder: '30 minute meeting' });
+    var active = check('This link is on', b ? v.active === 'Yes' : true);
+    var approve = check('Ask me before a time is booked', v.approve !== 'No');
     var meet = check('Add a Google Meet video link', v.meet === 'Yes');
     var length = el('select', {}, options(LENGTHS.map(function (n) { return [n, lengthText(n)]; }), v.length || 30));
     var days = weekdayPicker(b ? v.weekdays.split(',').map(Number) : [1, 2, 3, 4]);
     var a = hourSelect(v.dayStart || '09:00'), z = hourSelect(v.dayEnd || '17:00');
-    var notice1 = el('select', {}, options([[2, '2 hours'], [24, '1 day'], [48, '2 days'], [72, '3 days'], [168, '1 week']], v.noticeHours || 24));
+    var ahead1 = el('select', {}, options([[2, '2 hours'], [24, '1 day'], [48, '2 days'], [72, '3 days'], [168, '1 week']], v.noticeHours || 24));
     var ahead = el('select', {}, options([[14, '2 weeks'], [30, '30 days'], [60, '60 days']], v.daysAhead || 30));
     var loc = el('input', { value: v.location || '', placeholder: 'Church office, or a phone call' });
     var intro = el('textarea', { rows: 2 }); intro.value = v.intro || '';
-    var rem = reminderPicker(d.smsReady, v.remindVia || 'both', b ? v.reminders.split(',').map(Number) : [1440, 60]);
+    var rem = reminderPicker(d.smsReady, v.remindVia || 'both', b ? v.reminders.split(',').map(Number) : [1440], v.askPhone || 'required');
     var save = el('button', { class: 'primary', type: 'submit', text: 'Save' });
-    [el('div', { class: 'opts q' }, [active.node, approve.node, meet.node]),
-      el('div', { class: 'cols' }, [field('How long', length), field('Earliest', a), field('Latest', z)]),
-      el('div', { class: 'q' }, [el('span', { class: 'qt', text: 'Days you meet with people' }), days.node]),
-      el('div', { class: 'cols' }, [field('Notice you need', notice1), field('How far ahead', ahead)]),
-      field('Where', loc), field('Message at the top of the page (optional)', intro), rem.node, el('div', { class: 'actions' }, [save])
-    ].forEach(function (n) { form.appendChild(n); });
+    var form = el('form', { class: 'card narrow', novalidate: true }, [
+      el('h1', { text: b ? 'Edit booking link' : 'New booking link' }),
+      el('fieldset', {}, [field('Name of the meeting', title), field('How long', length), field('Where', loc), field('Message on the page (optional)', intro)]),
+      el('fieldset', {}, [el('legend', { text: 'When people can book' }), el('div', { class: 'q' }, [el('span', { class: 'qt', text: 'Days' }), days.node]),
+        el('div', { class: 'cols' }, [field('From', a), field('Until', z), field('Notice you need', ahead1), field('How far ahead', ahead)])]),
+      el('fieldset', {}, [el('legend', { text: 'Mobile number and reminders' }), rem.node]),
+      el('fieldset', {}, [el('legend', { text: 'Options' }), el('div', { class: 'opts' }, [approve.node, meet.node, active.node])]),
+      el('div', { class: 'actions' }, [save, el('button', { class: 'secondary', type: 'button', text: 'Cancel', onclick: loadLinks })])
+    ]);
     form.addEventListener('submit', function (ev) {
       ev.preventDefault();
-      var o = { active: active.input.checked, approve: approve.input.checked, meet: meet.input.checked, length: length.value, weekdays: days.value(), dayStart: a.value, dayEnd: z.value,
-        noticeHours: notice1.value, daysAhead: ahead.value, location: loc.value, intro: intro.value };
+      var o = { slug: v.slug || '', title: title.value, active: active.input.checked, approve: approve.input.checked, meet: meet.input.checked, length: length.value, weekdays: days.value(), dayStart: a.value, dayEnd: z.value,
+        noticeHours: ahead1.value, daysAhead: ahead.value, location: loc.value, intro: intro.value };
       rem.read(o);
       var done = busy(save);
-      api('apiSaveBooking', o).then(function () { done(); show('meetings'); notice('Your booking link is saved.'); }).catch(function (e) { done(); fail(e); });
+      api('apiSaveBooking', o).then(function () { done(); show('links'); notice('Saved.'); }).catch(function (e) { done(); notice(errText(e), 'err'); });
     });
-    return el('div', { class: 'card' }, [
-      el('div', { class: 'card-head' }, [el('h3', { text: 'Your booking link' }), b ? el('span', { class: 'tag ' + (on ? 'ok' : ''), text: on ? 'On' : 'Off' }) : null]),
-      el('p', { class: 'muted', text: 'For anyone who asks to meet with you, inside or outside the church. They see only your open times, never what is on your calendar, and pick one.' }),
-      on ? copyBox(b.link) : null,
-      on ? el('p', {}, [el('a', { href: b.link, target: '_blank', rel: 'noopener', text: 'See what they see' })]) : null,
-      el('div', { class: 'btn-row' }, [open]), form
-    ]);
+    box.appendChild(form);
   }
 
   /** Rows of name, email and phone, plus paste-a-list and invite-a-group-again. */
@@ -482,7 +573,7 @@
     pre = pre || {};
     show('meeting');
     var d = S.mtg, box = clear($('#meeting')), me = S.boot.user.email;
-    var picked = [], open = [];
+    var picked = [], grid = null;
     var title = el('input', { id: 'mTitle', value: pre.title || '' }), loc = el('input', { placeholder: 'Room, address or phone number' }), notes = el('textarea', { rows: 3 });
     var length = el('select', {}, options(LENGTHS.map(function (n) { return [n, lengthText(n)]; }), pre.length || 60));
     var staff = d.staff.slice().sort(function (a, b) { return a.name.localeCompare(b.name); });
@@ -502,13 +593,13 @@
     var otherDay = el('input', { type: 'date', min: S.boot.today, 'aria-label': 'Day' }), otherTime = el('input', { type: 'time', 'aria-label': 'Time' });
     var auto = check('Book it automatically when everyone has answered and a time works for all of them', true);
     var hide = check('Hide the guest list, so guests can\'t see who else is invited'), meet = check('Add a Google Meet video link');
-    var rem = reminderPicker(d.smsReady, 'both', [1440, 60]);
+    var rem = reminderPicker(d.smsReady, 'both', [1440], 'optional');
     var guests = guestEditor(pre.guests, d.groups);
     var send = el('button', { class: 'primary', type: 'submit', id: 'mSend' });
 
     function draw() {
       var isPoll = poll.checked;
-      results.querySelectorAll('.chip').forEach(function (c) { var on = picked.indexOf(c.dataset.t) >= 0; c.classList.toggle('on', on); c.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+      if (grid) grid.redraw();
       clear(chosen);
       if (picked.length) {
         chosen.appendChild(el('div', { class: 'qt', text: isPoll ? 'Times you\'re offering' : 'The time' }));
@@ -522,14 +613,15 @@
       if (i >= 0) picked.splice(i, 1); else if (fixed.checked) picked = [t]; else picked.push(t);
       draw();
     }
-    function reset() { picked = []; open = []; clear(results); draw(); }
+    function reset() { picked = []; grid = null; clear(results); draw(); }
     find.addEventListener('click', function () {
       var done = busy(find, 'Checking calendars…');
       api('apiOpenTimes', { host: host.value, team: teamValue(), length: length.value, from: from.value, to: to.value, dayStart: a.value, dayEnd: z.value, weekdays: days.value() }).then(function (r) {
-        done(); clear(results); open = r.times;
+        done(); clear(results); grid = null;
         if (r.unreadable.length) results.appendChild(el('div', { class: 'notice warn', text: 'We can\'t see the calendar for ' + r.unreadable.join(', ') + ', so check these times with them. They can share their free/busy times with the app\'s Google account in Google Calendar.' }));
-        if (!open.length) results.appendChild(el('div', { class: 'empty', text: 'Nothing is open then. Try more days, longer hours or fewer people.' }));
-        results.appendChild(timeGrid(open, function (t) { return picked.indexOf(t) >= 0; }, pick));
+        if (!r.times.length) { results.appendChild(el('div', { class: 'empty', text: 'Nothing is open then. Try more days, longer hours or fewer people.' })); return; }
+        grid = timePicker({ times: r.times, isOn: function (t) { return picked.indexOf(t) >= 0; }, onPick: pick });
+        results.appendChild(grid.node);
       }).catch(function (e) { done(); clear(results).appendChild(el('div', { class: 'notice err', text: errText(e) })); });
     });
     [poll, fixed].forEach(function (r) { r.addEventListener('change', function () { if (fixed.checked) picked = picked.slice(0, 1); draw(); }); });
@@ -538,8 +630,8 @@
     team.forEach(function (c) { c.input.addEventListener('change', reset); });
     syncTeam();
 
-    var form = el('form', { class: 'card', novalidate: true }, [
-      el('h2', { text: pre.replaces ? 'Offer other times' : 'Schedule a meeting' }),
+    var form = el('form', { class: 'card narrow', novalidate: true }, [
+      el('h1', { text: pre.replaces ? 'Offer other times' : 'Schedule a meeting' }),
       el('fieldset', {}, [field('What is it?', title), el('div', { class: 'cols' }, [field('How long', length), field('Host', host, 'We check this person\'s Google Calendar.')]),
         el('details', { class: 'more q' }, [el('summary', { text: 'Someone else on staff has to be there' }), el('p', { class: 'muted', text: 'We only show times when they are free too, and they get the invite.' }), el('div', { class: 'opts grid' }, team.map(function (c) { return c.node; }))])]),
       el('fieldset', {}, [el('legend', { text: 'Who to invite' }), el('p', { class: 'section-help', text: 'One person or a whole group, inside or outside the church. Each needs an email or a mobile number. Only add numbers for people who said texting is OK.' }), guests.node]),
@@ -594,7 +686,7 @@
   function renderMeeting(box, m) {
     var asking = m.status === 'Waiting for answers', booked = m.status === 'Booked', requested = m.status === 'Requested';
     var over = booked && m.start.slice(0, 10) < S.boot.today;
-    var card = el('div', { class: 'card' }, [el('div', { class: 'card-head' }, [el('h2', { text: m.title }), meetingTag(m)])]);
+    var card = el('div', { class: 'card' }, [el('div', { class: 'card-head' }, [el('h1', { text: m.title }), meetingTag(m)])]);
     var dl = el('dl', { class: 'kv' });
     [['When', booked || m.start ? prettyStamp(m.start) : requested ? prettyStamp(m.options[0].start) + ' (asked for)' : ''], ['How long', lengthText(m.length)], ['Host', m.hostName],
       ['Also attending', m.team.map(function (p) { return p.name; }).join(', ')], ['Where', m.location], [m.mode === 'booking' ? 'What it\'s about' : 'Notes', m.notes]
@@ -679,14 +771,26 @@
   }
   window.openPublicPage = openPublic;
 
+  /** Mobile number plus a separate yes to texts: carriers don't allow consent to be assumed. */
   function textsField(d) {
-    if (!d.smsReady) return { node: null, read: function () {} };
-    var on = check(d.phoneEnd ? 'Text me about this meeting at the number ending in ' + d.phoneEnd : 'Text me about this meeting', d.texts);
-    var phone = el('input', { type: 'tel', autocomplete: 'tel', placeholder: '412-555-0100' });
+    if (d.askPhone === 'no') return { node: null, read: function (o) { o.texts = false; } };
+    var must = d.askPhone === 'required' && !d.phoneEnd;
+    var on = check('Yes, text me a reminder' + (d.phoneEnd ? ' at the number ending in ' + d.phoneEnd : ''), d.texts);
+    var phone = el('input', { type: 'tel', autocomplete: 'tel', placeholder: '412-555-0100', id: 'gPhone' });
     return {
-      node: el('div', {}, [field(d.phoneEnd ? 'Use a different mobile number (optional)' : 'Mobile number (optional)', phone), el('div', { class: 'q' }, [on.node, el('div', { class: 'qh', style: 'margin-top:6px', text: 'You\'ll get a few texts about this meeting only. Message and data rates may apply. Reply STOP any time.' })])]),
-      read: function (o) { o.phone = phone.value; o.texts = on.input.checked; if (phone.value.trim() && !on.input.checked) throw new Error('Tick "Text me about this meeting" to get texts at that number, or clear the number.'); }
+      node: el('div', {}, [field(d.phoneEnd ? 'Use a different mobile number (optional)' : must ? 'Mobile number' : 'Mobile number (optional)', phone),
+        d.smsReady ? el('div', { class: 'q' }, [on.node, el('div', { class: 'qh', style: 'margin-top:6px', text: 'A few texts about this meeting only. Message and data rates may apply. Reply STOP any time.' })]) : null]),
+      read: function (o) { o.phone = phone.value; o.texts = d.smsReady && on.input.checked; if (must && !phone.value.trim()) { phone.focus(); throw new Error('Please add your mobile number.'); } }
     };
+  }
+  /** The left side of every public page: who, what, how long, where. */
+  function infoPanel(d, title, time) {
+    return el('aside', { class: 'info' }, [
+      el('div', { class: 'info-host', text: d.hostName }), el('h1', { text: title }),
+      fact('clock', lengthText(d.length)), time ? fact('cal', timeSpan(time, d.length)) : null, fact('pin', d.location),
+      d.meetLink ? el('div', { class: 'fact' }, [icon('video'), el('a', { href: d.meetLink, target: '_blank', rel: 'noopener', text: 'Join the video call' })]) : fact('video', d.meet ? 'Google Meet video call' : ''),
+      fact('globe', zoneName(d.timeZone)), d.intro || d.notes ? el('p', { class: 'info-note', text: d.intro || d.notes }) : null
+    ]);
   }
   /** A submit handler that shows progress and errors beside the button. */
   function onSubmit(form, btn, msg, run) {
@@ -700,20 +804,20 @@
 
   function renderGuest(box, token, d, thanks) {
     clear(box);
-    var form = el('form', { class: 'card public', novalidate: true });
     var asking = d.status === 'Waiting for answers', booked = d.status === 'Booked';
-    if (thanks) form.appendChild(el('div', { class: 'notice ok', text: booked ? 'It\'s booked!' + (d.hasEmail ? ' Look for the calendar invite in your email.' : '') : asking ? 'Thanks! ' + d.hostName + ' will confirm the time. You can come back to this link to change your answers.' : 'Saved.' }));
-    form.appendChild(el('h2', { text: d.title }));
-    form.appendChild(el('p', { class: 'muted', text: 'With ' + d.hostName + ' · ' + lengthText(d.length) + (d.location ? ' · ' + d.location : '') }));
-    if (d.notes) form.appendChild(el('p', { style: 'white-space:pre-wrap', text: d.notes }));
-    if (d.status === 'Cancelled' || d.status === 'Declined') { form.appendChild(el('div', { class: 'notice warn', text: 'This meeting has been cancelled.' })); box.appendChild(form); return; }
+    var form = el('form', { class: 'pane', novalidate: true });
+    box.appendChild(el('div', { class: 'book' }, [infoPanel(d, d.title, booked ? d.start : ''), form]));
+    if (d.status === 'Cancelled' || d.status === 'Declined') { form.appendChild(el('h2', { text: 'This meeting has been cancelled' })); return; }
+    if (booked) {
+      form.appendChild(el('h2', { text: 'You\'re scheduled' }));
+      form.appendChild(el('p', { text: d.hasEmail ? 'A calendar invite is in your email.' : 'We\'ll text you the details.' }));
+    } else if (thanks) form.appendChild(el('div', { class: 'notice ok', text: 'Thanks! ' + d.hostName + ' will confirm the time. Come back to this link if your answers change.' }));
     var answers = {}, note = el('textarea', { rows: 2 });
     note.value = d.note || '';
-    if (booked) {
-      form.appendChild(el('div', { class: 'next q' }, [el('h3', { text: prettyStamp(d.start) }), el('p', { text: zoneName(d.timeZone) }), d.meetLink ? el('p', {}, [el('a', { href: d.meetLink, target: '_blank', rel: 'noopener', text: 'Join the video call' })]) : null]));
-    } else if (asking) {
-      if (!d.options.length) { form.appendChild(el('div', { class: 'notice warn', text: 'All of these times have passed. Ask ' + d.hostName + ' for new ones.' })); box.appendChild(form); return; }
-      form.appendChild(el('p', {}, [el('b', { text: 'Hi ' + first(d.name) + ', which times work for you?' }), ' Choose as many as you can. Times are ' + zoneName(d.timeZone) + '.']));
+    if (asking) {
+      if (!d.options.length) { form.appendChild(el('div', { class: 'notice warn', text: 'All of these times have passed. Ask ' + d.hostName + ' for new ones.' })); return; }
+      form.appendChild(el('h2', { text: 'Hi ' + first(d.name) + ', which times work?' }));
+      form.appendChild(el('p', { class: 'muted', text: 'Say yes to as many as you can.' }));
       d.options.forEach(function (o) {
         answers[o.start] = o.mine;
         var seg = el('div', { class: 'seg', role: 'group', 'aria-label': prettyStamp(o.start) }, [['yes', 'Yes'], ['maybe', 'If needed'], ['no', 'No']].map(function (c) {
@@ -741,45 +845,34 @@
         return rawCall('apiGuestAnswer', [token, o]).then(function (r) { renderGuest(box, token, r, true); window.scrollTo(0, 0); });
       });
     }
-    box.appendChild(form);
   }
 
   function renderBooking(box, slug, d) {
-    clear(box);
-    var chosen = '', form = el('form', { class: 'card public', novalidate: true });
+    var texts = textsField({ smsReady: d.smsReady, askPhone: d.askPhone, texts: false });
     var name = el('input', { autocomplete: 'name', id: 'bName' }), email = el('input', { type: 'email', autocomplete: 'email', id: 'bEmail' }), reason = el('textarea', { rows: 3, id: 'bReason' });
-    var texts = textsField({ smsReady: d.smsReady, texts: false });
-    var btn = el('button', { class: 'primary', type: 'submit', text: d.approve ? 'Request this time' : 'Book this time' }), msg = el('span', { class: 'due late', role: 'alert' });
-    var picked = el('h3', {}), details = el('fieldset', { hidden: true }, [picked, field('Your name', name), field('Your email', email), field('What would you like to talk about?', reason), texts.node, el('div', { class: 'actions' }, [btn, msg])]);
-    var days = {}, order = [];
-    d.times.forEach(function (t) { var k = t.slice(0, 10); if (!days[k]) { days[k] = []; order.push(k); } days[k].push(t); });
-    var grid = el('div', {}), shown = 5;
-    function pick(t) {
-      chosen = t; draw();
-      picked.textContent = prettyStamp(t);
-      details.hidden = false;
-      details.scrollIntoView({ block: 'start' });
+    function page(time, pane) { clear(box).appendChild(el('div', { class: 'book' }, [infoPanel(d, d.title, time), pane])); window.scrollTo(0, 0); }
+    function choose(day) {
+      if (!d.times.length) { page('', el('div', { class: 'pane' }, [el('h2', { text: 'No open times right now' }), el('p', { class: 'muted', text: 'Please check back soon.' })])); return; }
+      page('', el('div', { class: 'pane' }, [el('h2', { text: 'Select a date and time' }), timePicker({ times: d.times, day: day, confirm: 'Next', onPick: enter }).node]));
     }
-    function draw() {
-      var times = order.slice(0, shown).reduce(function (a, k) { return a.concat(days[k]); }, []);
-      clear(grid).appendChild(timeGrid(times, function (t) { return t === chosen; }, pick));
-      if (order.length > shown) grid.appendChild(el('button', { class: 'link', type: 'button', text: 'Show more days', onclick: function () { shown += 5; draw(); } }));
-    }
-    [el('h2', { text: 'Meet with ' + d.hostName }), el('p', { class: 'muted', text: [lengthText(d.length), d.location, d.meet ? 'Google Meet video call' : ''].filter(Boolean).join(' · ') }),
-      d.intro ? el('p', { style: 'white-space:pre-wrap', text: d.intro }) : null,
-      order.length ? el('p', { text: 'Choose a time. Times are ' + zoneName(d.timeZone) + '.' }) : el('div', { class: 'empty', text: 'There are no open times right now. Please check back soon.' }), grid, details
-    ].forEach(function (n) { if (n) form.appendChild(n); });
-    if (order.length) draw();
-    onSubmit(form, btn, msg, function () {
-      var o = { start: chosen, name: name.value, email: email.value, reason: reason.value };
-      texts.read(o);
-      return rawCall('apiBookingRequest', [slug, o]).then(function (r) {
-        clear(box).appendChild(el('div', { class: 'card public' }, [el('h2', { text: r.booked ? 'You\'re booked' : 'Request sent' }), el('p', {}, [el('b', { text: prettyStamp(r.start) })]),
-          el('p', { text: r.booked ? 'Look for the calendar invite in your email.' : d.hostName + ' will confirm the time. When it\'s confirmed, you\'ll get a calendar invite by email.' })]));
-        window.scrollTo(0, 0);
+    function enter(time) {
+      var btn = el('button', { class: 'primary', type: 'submit', text: d.approve ? 'Request this time' : 'Schedule it' }), msg = el('span', { class: 'due late', role: 'alert' });
+      var form = el('form', { class: 'pane', novalidate: true }, [el('button', { class: 'secondary small back', type: 'button', text: 'Back', onclick: function () { choose(time.slice(0, 10)); } }),
+        el('h2', { text: 'Enter your details' }), field('Name', name), field('Email', email), texts.node, field('What would you like to talk about?', reason), el('div', { class: 'actions' }, [btn, msg])]);
+      onSubmit(form, btn, msg, function () {
+        var o = { start: time, name: name.value, email: email.value, reason: reason.value };
+        texts.read(o);
+        return rawCall('apiBookingRequest', [slug, o]).then(function (r) {
+          page(time, el('div', { class: 'pane' }, [el('h2', { text: r.booked ? 'You\'re scheduled' : 'Request sent' }),
+            el('p', { text: r.booked ? 'A calendar invite is on its way to your email.' : d.hostName + ' will confirm the time, and then you\'ll get a calendar invite by email.' })]));
+        }).catch(function (e) {
+          if (!/just taken/.test(e.message)) throw e;
+          return rawCall('apiBookingPage', [slug]).then(function (n) { d.times = n.times; choose(time.slice(0, 10)); box.querySelector('.pane').prepend(el('div', { class: 'notice warn', text: 'That time was just taken. Please choose another.' })); });
+        });
       });
-    });
-    box.appendChild(form);
+      page(time, form);
+    }
+    choose();
   }
 })();
 </script>

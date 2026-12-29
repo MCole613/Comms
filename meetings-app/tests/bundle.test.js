@@ -19,6 +19,6 @@ test('dist/ is up to date with src/ (run `npm run bundle` after editing)', () =>
 test('the bundled page has everything inlined', () => {
   const html = fs.readFileSync(path.join(dist, 'Index.html'), 'utf8');
   assert.ok(!/include\(/.test(html));
-  for (const [, code] of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) new vm.Script(code); // parses
+  for (const [, code] of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) new vm.Script(code.replace(/<\?.*?\?>/g, '0')); // parses
   JSON.parse(fs.readFileSync(path.join(dist, 'appsscript.json'), 'utf8'));
 });

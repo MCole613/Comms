@@ -9,8 +9,9 @@ Only the person who made a meeting and its host can see it. Guests never need an
 - **Find a time for a group.** Pick a host (and any staff who have to be there). The app reads their Google Calendar free/busy times and shows what's open. Choose up to 12 times and add guests by name, email or mobile number. Each guest gets a private link and marks *Yes*, *If needed* or *No*. It works for people outside the church.
 - **Book it.** You pick the time, or the app books the first one that works for everybody. Google Calendar sends everyone the invite.
 - **Set time.** If you already know the time, the invite goes straight to one person or a group.
-- **Your booking link.** For people who ask to meet with you. They see only your open times, pick one, and say what it's about. By default nothing is booked until you approve it.
-- **Reminders** go by text, email or both, from 1 week to 30 minutes before. They run every 10 minutes, so one can arrive up to 10 minutes late. If you move or delete the event in Google Calendar, reminders follow along.
+- **Booking links.** For people who ask to meet with you. Make one for each kind of meeting (a 15-minute call, an hour in the office). People see only your open times on a calendar, pick one, and say what it's about. Each link either books right away or waits for your approval.
+- **Mobile numbers.** For each booking link or group poll, choose whether guests' mobile number is *Required*, *Optional* or not asked for. Guests tick a separate box to get texts, because US carriers expect that choice to be the guest's own. Anyone who doesn't tick it is reminded by email.
+- **Reminders** go by text, email or both, from 1 week to 30 minutes before. The default is 24 hours before. They run every 10 minutes, so one can arrive up to 10 minutes late. If you move or delete the event in Google Calendar, reminders follow along.
 
 **Other people's calendars.** The app reads calendars as the Google account that owns it. If it says it can't see someone's calendar, that person shares it with that account in Google Calendar (*Settings → Share with specific people → See only free/busy*). With *Make changes to events*, invites come from their own calendar. Otherwise they come from the app's account and the host is invited too.
 
@@ -37,6 +38,20 @@ Use the Google account whose calendar and email the app should use.
 5. Open the app's link and sign in with your email. Under **Settings**, add anyone who should schedule meetings. Staff at your church's email domain can already sign in.
 
 After a code change, run `npm run bundle`, paste the `dist/` files again, then **Deploy → Manage deployments → Edit → New version** to keep the same link.
+
+## Installing it on phones and computers
+
+The `install/` folder is a small page that opens the app full screen, so staff can add it with its own icon. There's no app store or developer fee.
+
+1. Finish the setup above and copy the app's web address (it ends in `/exec`).
+2. Open `install/index.html` and paste the address into `APP_URL`.
+3. Put the whole `install/` folder on a web host that uses `https`. The church website works if you can upload plain files to it. Otherwise use a free static host such as Cloudflare Pages or Netlify. An address like `meet.calvaryirwin.com` is a small DNS change.
+4. In the app, open **Settings**, paste that page's address into *Install page address*, and save. Guest links now use the shorter address too, and staff stay signed in.
+5. Send staff the page's address:
+   - **iPhone or iPad:** open it in Safari, tap *Share*, then *Add to Home Screen*.
+   - **Android, Windows, Mac or Chromebook:** open it in Chrome or Edge and choose *Install*.
+
+If you ever make a **new** deployment in Apps Script, its address changes and `APP_URL` has to be updated. Editing the existing deployment keeps the address.
 
 ## Development
 

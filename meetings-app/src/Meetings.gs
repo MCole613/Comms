@@ -142,7 +142,11 @@ function cleanGuests_(list, taken) {
   return out;
 }
 
+/** Do we ask guests for a mobile number? 'required', 'optional' or 'no'. */
+function askPhone_(v) { return ['required', 'no'].indexOf(v) >= 0 ? v : 'optional'; }
+
 function reminderFields_(o, rec) {
+  rec.askPhone = askPhone_(o.askPhone);
   rec.remindVia = ['both', 'text', 'email'].indexOf(o.remindVia) >= 0 ? o.remindVia : 'both';
   rec.reminders = [].concat(o.reminders || []).map(Number).filter(function (n) { return n >= 10 && n <= 20160; }).join(',');
 }
@@ -171,7 +175,7 @@ function apiMeetings() {
   return {
     smsReady: !!smsConfig_(),
     staff: people.map(function (p) { return { email: p.email, name: p.name || p.email }; }),
-    booking: bookingView_(bookingFor_(user.email)),
+    links: readTable_(TABLES.BOOKING).filter(function (b) { return b.owner === user.email; }).map(bookingView_),
     meetings: mine.map(function (m) { return meetingCard_(m, guests.filter(function (g) { return g.meetingId === m.meetingId; }), people); }).reverse(),
     // So a group can be invited again without retyping it.
     groups: mine.slice(-15).reverse().map(function (m) {
@@ -192,7 +196,7 @@ function apiMeeting(id) {
   var people = readPeople_();
   var guests = guestsOf_(id);
   var view = meetingCard_(m, guests, people);
-  ['location', 'notes', 'mode', 'autoBook', 'hideGuests', 'meet', 'meetLink', 'eventLink', 'remindVia', 'reminders'].forEach(function (k) { view[k] = m[k]; });
+  ['location', 'notes', 'mode', 'autoBook', 'hideGuests', 'askPhone', 'meet', 'meetLink', 'eventLink', 'remindVia', 'reminders'].forEach(function (k) { view[k] = m[k]; });
   view.smsReady = !!smsConfig_();
   view.team = splitList_(m.team).map(function (e) { return { email: e, name: nameOf_(e, people) }; });
   view.options = tally_(m, guests);
@@ -433,9 +437,11 @@ function syncMeeting_(m) {
 
 /* ---------------- telling people ---------------- */
 
-function guestLink_(g) { return (ScriptApp.getService().getUrl() || '') + '?m=' + g.token; }
-function meetingAppLink_(m) { return (ScriptApp.getService().getUrl() || '') + '?meeting=' + encodeURIComponent(m.meetingId); }
+function guestLink_(g) { return baseUrl_() + '?m=' + g.token; }
+function meetingAppLink_(m) { return baseUrl_() + '?meeting=' + encodeURIComponent(m.meetingId); }
 function first_(name) { return String(name || '').split(/[\s@]/)[0]; }
+/** How a text names the meeting. */
+function what_(m, host) { return m.mode === 'booking' ? 'Your meeting with ' + host : m.title + ' with ' + host; }
 function where_(m) { var w = m.location || m.meetLink; return w ? w + '. ' : ''; }
 
 /** Runs fn for each guest; one bad address never stops the rest. Problems show on the meeting page. */
@@ -484,7 +490,7 @@ function askGuests_(m, guests, people, again) {
 /** Google Calendar emails the invite itself, so only texts go out here. */
 function tellBooked_(m, people) {
   textGuests_(m, guestsOf_(m.meetingId), function (g) {
-    return 'Booked: ' + m.title + ' with ' + nameOf_(m.host, people) + ', ' + shortTime_(m.start) + '. ' + where_(m) + 'Details: ' + guestLink_(g) + ' Reply STOP to opt out.';
+    return 'Booked: ' + what_(m, nameOf_(m.host, people)) + ', ' + shortTime_(m.start) + '. ' + where_(m) + 'Details: ' + guestLink_(g) + ' Reply STOP to opt out.';
   });
 }
 
@@ -530,7 +536,7 @@ function remindOne_(m) {
   eachGuest_(guestsOf_(id).filter(function (g) { return synced.rsvp[g.email] !== 'declined'; }), function (g) {
     var problem = '', texted = false;
     if (canText_(g) && (m.remindVia !== 'email' || !g.email)) {
-      problem = sendText_(g.phone, 'Reminder: ' + m.title + ' with ' + host + ', ' + shortTime_(m.start) + '. ' + where_(m) + 'Details: ' + guestLink_(g));
+      problem = sendText_(g.phone, 'Reminder: ' + what_(m, host) + ' is ' + shortTime_(m.start) + '. ' + where_(m) + 'Details: ' + guestLink_(g));
       texted = !problem;
     }
     // Text-only still falls back to email when a text can't go through.
@@ -559,7 +565,7 @@ function apiGuestMeeting(token) {
   return {
     title: m.title, hostName: nameOf_(m.host, readPeople_()), location: m.location, notes: m.notes, length: Number(m.length), status: m.status,
     start: m.start, meetLink: m.meetLink, timeZone: Session.getScriptTimeZone(), name: g.name, note: g.note, answered: !!g.answeredAt, hasEmail: !!g.email,
-    smsReady: !!smsConfig_(), texts: g.texts === 'Yes', phoneEnd: g.phone.slice(-4),
+    smsReady: !!smsConfig_(), askPhone: askPhone_(m.askPhone), texts: g.texts === 'Yes', phoneEnd: g.phone.slice(-4),
     options: m.status !== MEETING.ASKING ? [] : tally_(m, guestsOf_(m.meetingId)).filter(function (o) { return !o.past; }).map(function (o) {
       return { start: o.start, mine: mine[o.start] || '', canMakeIt: show ? o.yes.length + o.maybe.length : 0 };
     })
@@ -577,6 +583,7 @@ function apiGuestAnswer(token, a) {
     m = x.meeting;
     if (m.status !== MEETING.ASKING && m.status !== MEETING.BOOKED && m.status !== MEETING.REQUESTED) throw new Error('This meeting has been cancelled.');
     if (phone) g.phone = phone;
+    if (askPhone_(m.askPhone) === 'required' && !g.phone) throw new Error('Please add your mobile number.');
     g.texts = a.texts && g.phone ? 'Yes' : 'No';
     if (m.status === MEETING.ASKING) {
       var clean = {};
@@ -618,29 +625,30 @@ function apiGuestAnswer(token, a) {
 
 /* ---------------- booking links ---------------- */
 
-function bookingFor_(email) { return readTable_(TABLES.BOOKING).filter(function (b) { return b.owner === email; })[0] || null; }
-
 function bookingView_(b) {
-  if (!b) return null;
   var v = clean_(b);
-  v.link = (ScriptApp.getService().getUrl() || '') + '?book=' + encodeURIComponent(b.slug);
+  v.link = baseUrl_() + '?book=' + encodeURIComponent(b.slug);
   return v;
 }
 
-/** Each staff member sets up their own link; nobody can open up someone else's calendar. */
+/** Each staff member sets up their own links; nobody can open up someone else's calendar. */
 function apiSaveBooking(o) {
   var user = currentUser_();
   o = o || {};
-  var h = hours_(o);
+  var h = hours_(o), title = String(o.title || '').trim().slice(0, 80);
+  if (!title) throw new Error('Give this meeting a name, like "30 minute meeting".');
   return withLock_(function () {
     var all = readTable_(TABLES.BOOKING);
-    var old = all.filter(function (b) { return b.owner === user.email; })[0];
+    var old = o.slug ? all.filter(function (b) { return b.owner === user.email && b.slug === o.slug; })[0] : null;
+    if (o.slug && !old) throw new Error('That booking link was not found.');
     var b = old || { owner: user.email };
-    if (!b.slug) {
-      var base = String(user.name || user.email.split('@')[0]).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'meet';
+    if (!old) {
+      // The address never changes afterwards, so links already sent keep working.
+      var base = String((user.name || user.email.split('@')[0]) + ' ' + title).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
       b.slug = base;
       for (var n = 2; all.some(function (x) { return x.slug === b.slug; }); n++) b.slug = base + '-' + n;
     }
+    b.title = title;
     b.active = o.active ? 'Yes' : 'No';
     b.length = h.length; b.dayStart = h.dayStart; b.dayEnd = h.dayEnd; b.weekdays = h.weekdays.join(',');
     b.noticeHours = Math.min(720, Math.max(0, parseInt(o.noticeHours, 10) || 0));
@@ -679,7 +687,7 @@ function bookingTimes_(b) {
 function apiBookingPage(slug) {
   var b = activeBooking_(slug);
   return {
-    hostName: nameOf_(b.owner, readPeople_()), intro: b.intro, length: Number(b.length), location: b.location, meet: b.meet === 'Yes', approve: b.approve === 'Yes',
+    hostName: nameOf_(b.owner, readPeople_()), title: b.title, askPhone: askPhone_(b.askPhone), intro: b.intro, length: Number(b.length), location: b.location, meet: b.meet === 'Yes', approve: b.approve === 'Yes',
     smsReady: !!smsConfig_(), timeZone: Session.getScriptTimeZone(), times: bookingTimes_(b)
   };
 }
@@ -692,6 +700,7 @@ function apiBookingRequest(slug, o) {
   if (name.length < 2) throw new Error('Please enter your name.');
   if (!validEmail_(email) || /[,;<>"]/.test(email)) throw new Error('Enter a valid email address.');
   if (String(o.phone || '').trim() && !phone) throw new Error('Check the phone number. Use 10 digits, like 412-555-0100.');
+  if (activeBooking_(slug).askPhone === 'required' && !phone) throw new Error('Please add your mobile number.');
   if (!reason) throw new Error('Please say what you\'d like to talk about.');
   var cache = CacheService.getScriptCache();
   var b, m, g, people = readPeople_();
@@ -705,7 +714,7 @@ function apiBookingRequest(slug, o) {
     if (bookingTimes_(b).indexOf(String(o.start)) < 0) throw new Error('That time was just taken. Please choose another.');
     m = {
       meetingId: nextMeetingId_(), createdBy: b.owner, host: b.owner, title: name + ' and ' + nameOf_(b.owner, people), location: b.location, notes: reason,
-      length: b.length, mode: 'booking', options: String(o.start), status: MEETING.REQUESTED, autoBook: 'No', hideGuests: 'No', meet: b.meet,
+      length: b.length, mode: 'booking', askPhone: b.askPhone, options: String(o.start), status: MEETING.REQUESTED, autoBook: 'No', hideGuests: 'No', meet: b.meet,
       remindVia: b.remindVia, reminders: b.reminders, created: nowText_(), updatedAt: nowText_()
     };
     g = { guestId: Utilities.getUuid(), token: Utilities.getUuid().replace(/-/g, ''), meetingId: m.meetingId, name: name, email: email, phone: phone, texts: phone && o.texts ? 'Yes' : 'No', answeredAt: nowText_() };
@@ -718,7 +727,7 @@ function apiBookingRequest(slug, o) {
   try {
     send_(s, { to: b.owner, replyTo: email, subject: (booked ? 'Booked: ' : 'Meeting request: ') + name + ', ' + shortTime_(m.options),
       html: '<p><b>' + esc_(name) + '</b> ' + (booked ? 'booked a time with you.' : 'would like to meet with you.') + '</p>' +
-        rows_([['When', longTime_(m.options)], ['Email', email], ['Phone', phone], ['About', reason]]) + button_(meetingAppLink_(m), booked ? 'Open the meeting' : 'Approve or decline', s) });
+        rows_([['Meeting', b.title], ['When', longTime_(m.options)], ['Email', email], ['Phone', phone], ['About', reason]]) + button_(meetingAppLink_(m), booked ? 'Open the meeting' : 'Approve or decline', s) });
     // Says nothing the visitor typed, so the form can't be used to send someone else a message.
     if (!booked) send_(s, { to: email, replyTo: b.owner, subject: 'Your meeting request was received',
       html: '<p>Your request to meet with ' + esc_(nameOf_(b.owner, people)) + ' on <b>' + esc_(longTime_(m.options)) + '</b> was received. If the time is confirmed, you\'ll get a calendar invite.</p>' });

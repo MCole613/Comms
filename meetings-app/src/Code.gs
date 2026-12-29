@@ -7,12 +7,25 @@ function doGet() {
   try { s = readSettings_(); } catch (e) { /* not set up yet: the page shows the error */ }
   var t = HtmlService.createTemplateFromFile('Index');
   t.brand = brandOf_(s);
+  t.installOrigin = installOrigin_(s);
   return t.evaluate().setTitle(t.brand.headerText).addMetaTag('viewport', 'width=device-width, initial-scale=1')
     // Allows embedding on the church website.
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
 
 function include(name) { return HtmlService.createHtmlOutputFromFile(name).getContent(); }
+
+/** The installable page's origin: the only site the app will hand a sign-in to. */
+function installOrigin_(s) {
+  var m = /^(https:\/\/[a-z0-9.-]+(?::\d+)?)(\/|$)/i.exec(String(s['Install page address'] || '').trim());
+  return m ? m[1].toLowerCase() : '';
+}
+
+/** Links people get: the install page if there is one, otherwise the app itself. */
+function baseUrl_() {
+  var s = readSettings_();
+  return installOrigin_(s) ? s['Install page address'].trim().replace(/[?#].*$/, '') : ScriptApp.getService().getUrl() || '';
+}
 
 function brandOf_(s) {
   return {

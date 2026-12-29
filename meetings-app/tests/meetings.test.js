@@ -112,7 +112,7 @@ test('reminders: each goes once, late ones are skipped, declined guests are left
   const run = (d) => { g.__setNow(d); g.__texts.length = 0; g.__mail.length = 0; g.sendMeetingReminders(); return [g.__texts.length, g.__mail.length]; };
   assert.deepEqual(run(at(5, 9, 50)), [0, 0]);
   assert.deepEqual(run(at(5, 10, 0)), [2, 2]);
-  assert.match(g.__texts[0].Body, /^Reminder: Outreach planning with Michael Cole, Wed Jan 6, 10:00 AM/);
+  assert.match(g.__texts[0].Body, /^Reminder: Outreach planning with Michael Cole is Wed Jan 6, 10:00 AM\./);
   assert.deepEqual(run(at(5, 10, 10)), [0, 0], 'never twice');
   events(g)[0].attendees.find(a => a.email === 'ann@gmail.test').responseStatus = 'declined';
   assert.deepEqual(run(at(6, 9, 5)), [1, 1]);
@@ -197,20 +197,21 @@ test('the guest page gives away no one else\'s details', () => {
   assert.equal(g.__table('Meeting Guests')[2].phone, '+14125550188');
 });
 
-const LINK = { active: true, approve: true, length: 30, weekdays: [2, 4], dayStart: '10:00', dayEnd: '12:00', noticeHours: 24, daysAhead: 7, location: 'Church office', reminders: [60], remindVia: 'both' };
+const LINK = { title: '30 minute meeting', active: true, approve: true, length: 30, weekdays: [2, 4], dayStart: '10:00', dayEnd: '12:00', noticeHours: 24, daysAhead: 7, location: 'Church office', reminders: [60], remindVia: 'both' };
+const SLUG = 'michael-cole-30-minute-meeting';
 const ASK = { start: '2027-01-07 10:00', name: 'Olive Outsider', email: 'olive@gmail.test', phone: '412-555-0177', texts: true, reason: 'Community partnership' };
 
 test('booking link: someone outside asks for an open time, the owner approves', () => {
   const g = app();
   g.__gcal.busy[ADMIN] = [block(7, 11, 12)];
   const b = g.__call('apiSaveBooking', LINK);
-  assert.match(b.link, /\?book=michael-cole$/);
-  assert.deepEqual(g.__call('apiBookingPage', 'michael-cole').times, ['2027-01-05 10:00', '2027-01-05 10:30', '2027-01-05 11:00', '2027-01-05 11:30', '2027-01-07 10:00', '2027-01-07 10:30']);
-  assert.equal(g.__call('apiBookingRequest', 'michael-cole', ASK).booked, false);
+  assert.match(b.link, /\?book=michael-cole-30-minute-meeting$/);
+  assert.deepEqual(g.__call('apiBookingPage', SLUG).times, ['2027-01-05 10:00', '2027-01-05 10:30', '2027-01-05 11:00', '2027-01-05 11:30', '2027-01-07 10:00', '2027-01-07 10:30']);
+  assert.equal(g.__call('apiBookingRequest', SLUG, ASK).booked, false);
   assert.deepEqual(g.__mail.map(m => m.to), [ADMIN, 'olive@gmail.test']);
   assert.ok(!g.__mail[1].htmlBody.includes('partnership'));
   assert.equal(events(g).length, 0, 'nothing on the calendar until approved');
-  assert.throws(() => g.__call('apiBookingRequest', 'michael-cole', { ...ASK, email: 'x@y.test' }), /just taken/);
+  assert.throws(() => g.__call('apiBookingRequest', SLUG, { ...ASK, email: 'x@y.test' }), /just taken/);
   g.__call('apiAnswerRequest', 'MTG-2027-001', true);
   assert.deepEqual(events(g)[0].attendees.map(a => a.email), ['olive@gmail.test']);
   assert.match(g.__texts.at(-1).Body, /^Booked/);
@@ -219,17 +220,17 @@ test('booking link: someone outside asks for an open time, the owner approves', 
 test('booking link: declining, offering other times, instant booking, and turning it off', () => {
   const g = app();
   g.__call('apiSaveBooking', LINK);
-  g.__call('apiBookingRequest', 'michael-cole', ASK);
+  g.__call('apiBookingRequest', SLUG, ASK);
   g.__call('apiAnswerRequest', 'MTG-2027-001', false, 'Out that week');
   assert.match(g.__mail.at(-1).htmlBody, /Out that week/);
-  g.__call('apiBookingRequest', 'michael-cole', ASK);
+  g.__call('apiBookingRequest', SLUG, ASK);
   g.__call('apiCreateMeeting', { ...POLL, guests: [ASK], replaces: 'MTG-2027-002' });
   assert.equal(g.__table('Meetings')[1].status, 'Declined');
-  g.__call('apiSaveBooking', { ...LINK, approve: false });
-  assert.equal(g.__call('apiBookingRequest', 'michael-cole', ASK).booked, true);
-  assert.throws(() => g.__call('apiBookingRequest', 'michael-cole', { ...ASK, start: '2027-01-07 11:00' }), /Too many/);
-  g.__call('apiSaveBooking', { ...LINK, active: false });
-  assert.throws(() => g.__call('apiBookingPage', 'michael-cole'), /isn't open/);
+  g.__call('apiSaveBooking', { ...LINK, slug: SLUG, approve: false });
+  assert.equal(g.__call('apiBookingRequest', SLUG, ASK).booked, true);
+  assert.throws(() => g.__call('apiBookingRequest', SLUG, { ...ASK, start: '2027-01-07 11:00' }), /Too many/);
+  g.__call('apiSaveBooking', { ...LINK, slug: SLUG, active: false });
+  assert.throws(() => g.__call('apiBookingPage', SLUG), /isn't open/);
 });
 
 test('cancelling tells everyone', () => {
@@ -240,4 +241,48 @@ test('cancelling tells everyone', () => {
   assert.equal(events(g)[0].removeOpts.sendUpdates, 'all');
   assert.match(g.__texts[0].Body, /^Cancelled: Outreach planning, Wed Jan 6, 10:00 AM\. Snow day/);
   assert.throws(() => g.__call('apiGuestAnswer', tokens(g).Ann, {}), /cancelled/);
+});
+
+test('mobile number required: asked for on a booking link and on a poll, then texted 24 hours before', () => {
+  const g = app();
+  g.__call('apiSaveBooking', { ...LINK, askPhone: 'required', approve: false, reminders: [1440] });
+  assert.equal(g.__call('apiBookingPage', SLUG).askPhone, 'required');
+  assert.throws(() => g.__call('apiBookingRequest', SLUG, { ...ASK, phone: '' }), /mobile number/);
+  g.__call('apiBookingRequest', SLUG, ASK);
+  g.__texts.length = 0;
+  g.__setNow(at(6, 10)); g.sendMeetingReminders();
+  assert.deepEqual(g.__texts.map(t => t.To), ['+14125550177']);
+  assert.match(g.__texts[0].Body, /^Reminder: Your meeting with Michael Cole is Thu Jan 7, 10:00 AM\. Church office\./);
+  g.__call('apiCreateMeeting', { ...POLL, options: [T3], askPhone: 'required', guests: [POLL.guests[2]] });
+  const cy = tokens(g).Cy;
+  assert.throws(() => g.__call('apiGuestAnswer', cy, { answers: { [T3]: 'yes' } }), /mobile number/);
+  g.__call('apiGuestAnswer', cy, { answers: { [T3]: 'yes' }, phone: '412-555-0123', texts: true });
+});
+
+test('someone who gives a number but does not tick the box is never texted', () => {
+  const g = app();
+  g.__call('apiSaveBooking', { ...LINK, askPhone: 'required', approve: false });
+  g.__call('apiBookingRequest', SLUG, { ...ASK, texts: false });
+  g.__setNow(at(7, 9, 30)); g.sendMeetingReminders();
+  assert.equal(g.__texts.length, 0);
+  assert.equal(g.__mail.at(-1).to, ASK.email, 'reminded by email instead');
+});
+
+test('one person can have several booking links, and only edits their own', () => {
+  const g = app();
+  g.__call('apiSaveBooking', LINK);
+  const b = g.__call('apiSaveBooking', { ...LINK, title: 'Quick call', length: 15 });
+  g.__call('apiSaveBooking', { ...LINK, slug: b.slug, title: 'Phone call', length: 15 });
+  assert.deepEqual(g.__call('apiMeetings').links.map(x => x.title), ['30 minute meeting', 'Phone call']);
+  g.__setUser(PASTOR);
+  assert.throws(() => g.__call('apiSaveBooking', { ...LINK, slug: b.slug }), /not found/);
+});
+
+test('links use the install page once it is set, and only an https address counts', () => {
+  const g = app();
+  g.__call('apiSaveSettings', { 'Install page address': 'https://Meet.church.test/app/' });
+  assert.equal(g.__call('apiSaveBooking', LINK).link, 'https://Meet.church.test/app/?book=' + SLUG);
+  assert.equal(g.installOrigin_(g.readSettings_()), 'https://meet.church.test');
+  assert.equal(g.installOrigin_({ 'Install page address': 'http://x.test' }), '');
+  assert.equal(g.installOrigin_({ 'Install page address': 'https://x.test.evil"onload' }), '');
 });

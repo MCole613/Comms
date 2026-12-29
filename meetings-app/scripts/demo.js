@@ -11,7 +11,7 @@ const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
 // Render the page template the way Apps Script would.
 const g = createContext({ userEmail: 'admin@church.test', now: new Date(), owner: 'admin@church.test' });
 g.setup();
-const scope = { brand: g.brandOf_(g.readSettings_()) };
+const scope = { installOrigin: '', brand: g.brandOf_(g.readSettings_()) };
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 let page = read('dist/Index.html').replace(/<\?(!?)=\s*([\s\S]*?)\s*;?\s*\?>/g, (_, raw, expr) => {
   const v = Function(...Object.keys(scope), 'return (' + expr + ');')(...Object.values(scope));
@@ -35,6 +35,8 @@ const demoBar = `
 <style>
   .demo-bar { background: #1d2733; color: #fff; font: 13px/1.4 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center;
     padding: 8px max(16px, env(safe-area-inset-right, 0px)) 8px max(16px, env(safe-area-inset-left, 0px)); }
+  body > .demo-bar { grid-column: 1 / -1; }
+  @media (min-width: 821px) { body:not(.signed-out) .topbar { height: calc(100vh - 41px) !important; } }
   .demo-people { display: flex; flex-wrap: wrap; gap: 6px; }
   .demo-people button { background: #2d3b47; color: #fff; border: 1px solid #4a5b68; border-radius: 14px; padding: 4px 10px; font: 600 12px -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; cursor: pointer; }
   .demo-toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 50; pointer-events: none; width: max-content; background: #1d2733; color: #fff;

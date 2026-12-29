@@ -16,7 +16,9 @@
     <div class="brand"><?= brand.headerText ?></div>
     <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="tabs">Menu</button>
     <nav class="tabs" id="tabs" aria-label="Main">
+      <button class="primary create" id="createBtn" type="button">Schedule a meeting</button>
       <button class="tab active" data-view="meetings" type="button">Meetings</button>
+      <button class="tab" data-view="links" type="button">Booking links</button>
       <button class="tab" data-view="admin" data-role="admin" type="button" hidden>Settings</button>
     </nav>
     <div class="who">
@@ -29,6 +31,7 @@
     <div id="notice" class="notice" role="status" hidden></div>
     <section class="view" id="view-login"><div id="login"></div></section>
     <section class="view active" id="view-meetings"><div id="meetings"><div class="spinner">Loading…</div></div></section>
+    <section class="view" id="view-links"><div id="links"></div></section>
     <section class="view" id="view-meeting"><button class="secondary small back" id="meetingBack" type="button">Back to meetings</button><div id="meeting"></div></section>
     <section class="view" id="view-guest"><div id="guest"></div></section>
     <section class="view" id="view-admin"><div id="admin"></div></section>
@@ -41,6 +44,7 @@
     </div>
   </div>
 
+  <script>window.INSTALL_ORIGIN = <?!= JSON.stringify(installOrigin) ?>;</script>
   <?!= include('App'); ?>
 </body>
 </html>
