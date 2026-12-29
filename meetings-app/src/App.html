@@ -291,6 +291,15 @@
       el('div', { style: 'overflow-x:auto' }, [el('table', { class: 'people' }, [
         el('thead', {}, [el('tr', {}, ['Name', 'Email', 'Role', 'Can sign in', ''].map(function (h) { return el('th', { text: h }); }))]), tbody])])
     ]));
+    // Texting
+    var to = el('input', { type: 'tel', id: 'testNumber', placeholder: '412-555-0100', 'aria-label': 'Mobile number' }), testBtn = el('button', { class: 'secondary', type: 'button', id: 'testText', text: 'Send a test text' });
+    testBtn.addEventListener('click', function () {
+      var done = busy(testBtn, 'Sending…');
+      api('apiTestText', to.value).then(function () { done(); notice('Clearstream accepted the text. Check that phone.'); }).catch(function (e) { done(); notice(errText(e), 'err'); });
+    });
+    box.appendChild(el('div', { class: 'card' }, [el('h2', { text: 'Text messages' }),
+      el('p', { class: 'muted', text: a.smsReady ? 'Texts go out through the church\'s Clearstream account and use its credits.' : 'Texting is not connected yet. The README explains how to add your Clearstream key. Until then, reminders go by email.' }),
+      a.smsReady ? el('div', { class: 'copy', style: 'max-width:460px' }, [to, testBtn]) : null]));
     // Settings
     var inputs = {};
     var grid = el('div', { class: 'settings-grid' });
@@ -779,7 +788,7 @@
     var phone = el('input', { type: 'tel', autocomplete: 'tel', placeholder: '412-555-0100', id: 'gPhone' });
     return {
       node: el('div', {}, [field(d.phoneEnd ? 'Use a different mobile number (optional)' : must ? 'Mobile number' : 'Mobile number (optional)', phone),
-        d.smsReady ? el('div', { class: 'q' }, [on.node, el('div', { class: 'qh', style: 'margin-top:6px', text: 'A few texts about this meeting only. Message and data rates may apply. Reply STOP any time.' })]) : null]),
+        d.smsReady ? el('div', { class: 'q' }, [on.node, el('div', { class: 'qh', style: 'margin-top:6px', text: 'A few texts about this meeting only. Message and data rates may apply. Reply STOP to stop all texts from the church.' })]) : null]),
       read: function (o) { o.phone = phone.value; o.texts = d.smsReady && on.input.checked; if (must && !phone.value.trim()) { phone.focus(); throw new Error('Please add your mobile number.'); } }
     };
   }

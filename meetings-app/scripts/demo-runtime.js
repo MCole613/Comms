@@ -137,7 +137,7 @@
       remove: function (cal, id) { gevents[id].status = 'cancelled'; }
     }
   };
-  var props = { TWILIO_ACCOUNT_SID: 'demo', TWILIO_AUTH_TOKEN: 'demo', TWILIO_FROM: '+14125550199' }, cache = {};
+  var props = { CLEARSTREAM_API_KEY: 'demo' }, cache = {};
   var currentUser = '', tokens = {};
 
   var services = {
@@ -159,6 +159,7 @@
       base64Encode: function (s) { return btoa(s); },
       base64Decode: function (s) { var bin = atob(String(s || '')); var out = new Array(bin.length); for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i); return out; },
       newBlob: function (bytes, mimeType, name) { return { bytes: bytes, mimeType: mimeType, name: name }; },
+      sleep: function () {},
       getUuid: function () { return crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + String(Math.random()).slice(2) + Date.now(); },
       DigestAlgorithm: { SHA_256: 'sha256' },
       computeDigest: function (alg, s) { return sha256Bytes(String(s)); }

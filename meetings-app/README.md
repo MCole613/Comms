@@ -17,12 +17,18 @@ Only the person who made a meeting and its host can see it. Guests never need an
 
 ## Text messages
 
-Google can't send texts, so the app uses [Twilio](https://www.twilio.com), a paid service that charges per text plus a monthly fee for the number. Until it's set up, everything goes by email.
+Texts go out through the church's existing [Clearstream](https://clearstream.io) account and use its message credits. Until it's connected, everything goes by email.
 
-1. Create a Twilio account and get a number that can send texts. US carriers require the number to be registered first (A2P 10DLC for a local number, or toll-free verification). Twilio walks you through it, and approval can take days or weeks.
-2. In Apps Script, open ⚙ *Project Settings → Script properties* and add `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and `TWILIO_FROM` (the number, like `+14125550100`, or a Messaging Service ID). Keep the token private: don't put it in the app's settings, an email or this repository.
+1. In Clearstream, create an API key (the account owner can do this, or ask Clearstream support where it is).
+2. In Apps Script, open ⚙ *Project Settings → Script properties* and add `CLEARSTREAM_API_KEY`. Keep it private: don't put it in the app's settings, an email or this repository.
+3. Optional: add `CLEARSTREAM_FROM` to choose which of your numbers texts come from, and `CLEARSTREAM_HEADER` for the name each text starts with. Without them, Clearstream uses your account's defaults.
+4. In the app, open **Settings → Text messages** and send yourself a test. Then test a number that has **never** texted with the church, because outside guests will be new to Clearstream.
 
-Only text people who agreed to it. Twilio handles STOP replies, and the app then turns texts off for that guest on that meeting.
+Good to know:
+- A text under 160 characters, including the header, uses 1 credit per person. Longer ones use 2. Reminders are kept short; the poll and booking texts carry a link, so they usually use 2.
+- **STOP is church-wide.** A guest who replies STOP to a meeting text is opted out of the church's Clearstream texts, not just this app. To stop texts for one meeting only, they can untick the box on their meeting page.
+- Clearstream limits how fast texts can be sent. If large groups see "Text not sent", ask their support to raise the limit for the texts endpoint.
+- Only text people who agreed to it.
 
 ## Setup (about 15 minutes)
 
@@ -56,6 +62,6 @@ If you ever make a **new** deployment in Apps Script, its address changes and `A
 ## Development
 
 ```bash
-npm test       # rebuilds dist/ and runs the tests against stand-ins for Google and Twilio
+npm test       # rebuilds dist/ and runs the tests against stand-ins for Google and Clearstream
 npm run demo   # builds demo/index.html, the app running in the browser with sample data
 ```

@@ -536,7 +536,7 @@ function remindOne_(m) {
   eachGuest_(guestsOf_(id).filter(function (g) { return synced.rsvp[g.email] !== 'declined'; }), function (g) {
     var problem = '', texted = false;
     if (canText_(g) && (m.remindVia !== 'email' || !g.email)) {
-      problem = sendText_(g.phone, 'Reminder: ' + what_(m, host) + ' is ' + shortTime_(m.start) + '. ' + where_(m) + 'Details: ' + guestLink_(g));
+      problem = sendText_(g.phone, 'Reminder: ' + what_(m, host) + ' is ' + shortTime_(m.start) + '. ' + where_(m).trim()); // short enough for one credit
       texted = !problem;
     }
     // Text-only still falls back to email when a text can't go through.

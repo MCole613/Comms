@@ -65,6 +65,7 @@ function apiAdminData() {
     settings: values,
     people: readTable_(TABLES.PEOPLE).map(clean_),
     roles: [ROLES.ADMIN, ROLES.STAFF],
+    smsReady: !!smsConfig_(),
     dataUrl: db_().getUrl()
   };
 }
@@ -108,7 +109,7 @@ function apiSavePerson(p) {
 function apiMap_() {
   return {
     apiBootstrap: apiBootstrap, apiSetMyProfile: apiSetMyProfile, apiSignOut: apiSignOut,
-    apiAdminData: apiAdminData, apiSaveSettings: apiSaveSettings, apiSavePerson: apiSavePerson,
+    apiAdminData: apiAdminData, apiSaveSettings: apiSaveSettings, apiSavePerson: apiSavePerson, apiTestText: apiTestText,
     apiMeetings: apiMeetings, apiMeeting: apiMeeting, apiOpenTimes: apiOpenTimes, apiCreateMeeting: apiCreateMeeting,
     apiAddGuests: apiAddGuests, apiNudgeGuests: apiNudgeGuests, apiBookMeeting: apiBookMeeting, apiAnswerRequest: apiAnswerRequest,
     apiCancelMeeting: apiCancelMeeting, apiSaveBooking: apiSaveBooking

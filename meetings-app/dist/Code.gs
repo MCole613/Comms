@@ -436,19 +436,20 @@ function rows_(pairs) {
 // ===== Sms.gs =====
 
 /**
- * Sms.gs — text messages, sent through a Twilio account.
+ * Sms.gs — text messages, sent through the church's Clearstream account.
  *
- * Keys are kept in Project Settings → Script properties, not in the app's
- * Settings page, so nobody using the app can see them:
- *   TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, and
- *   TWILIO_FROM (a Twilio number like +14125550100, or a Messaging Service ID that starts with MG).
- * Until all three are set, everything else works and reminders go by email.
+ * Kept in Project Settings → Script properties, not in the app's Settings page,
+ * so nobody using the app can see the key:
+ *   CLEARSTREAM_API_KEY  required
+ *   CLEARSTREAM_FROM     optional: which of your Clearstream numbers to send from
+ *   CLEARSTREAM_HEADER   optional: the name at the start of each text (otherwise your default header)
+ * Until the key is set, everything else works and reminders go by email.
  */
 
 function smsConfig_() {
   var p = PropertiesService.getScriptProperties();
-  var c = { sid: p.getProperty('TWILIO_ACCOUNT_SID'), token: p.getProperty('TWILIO_AUTH_TOKEN'), from: p.getProperty('TWILIO_FROM') };
-  return c.sid && c.token && c.from ? c : null;
+  var key = p.getProperty('CLEARSTREAM_API_KEY');
+  return key ? { key: key, from: p.getProperty('CLEARSTREAM_FROM') || '', header: p.getProperty('CLEARSTREAM_HEADER') || '' } : null;
 }
 
 /** '(412) 555-0100' → '+14125550100'; '' if it isn't a phone number. */
@@ -465,25 +466,41 @@ function smsClean_(s) {
   return String(s || '').replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/[\u2010-\u2015]/g, '-').replace(/\u2026/g, '...').replace(/\u00a0/g, ' ');
 }
 
-/** Sends one text. Returns '' when Twilio accepts it, or why it couldn't be sent. */
+/** Sends one text. Returns '' when Clearstream accepts it, or why it couldn't be sent. */
 function sendText_(to, body) {
   var c = smsConfig_();
   if (!c) return 'Texting is not set up yet.';
-  var payload = { To: to, Body: smsClean_(body) };
-  payload[/^MG/.test(c.from) ? 'MessagingServiceSid' : 'From'] = c.from;
+  // One number per call: with a list, Clearstream skips opted-out people without saying so.
+  var payload = { to: to, text_body: smsClean_(body) };
+  if (c.from) payload.from = c.from;
+  if (c.header) payload.text_header = smsClean_(c.header); else payload.use_default_header = true;
+  var opts = { method: 'post', contentType: 'application/json', payload: JSON.stringify(payload), muteHttpExceptions: true, headers: { 'X-Api-Key': c.key } };
   try {
-    var res = UrlFetchApp.fetch('https://api.twilio.com/2010-04-01/Accounts/' + encodeURIComponent(c.sid) + '/Messages.json', {
-      method: 'post', payload: payload, muteHttpExceptions: true,
-      headers: { Authorization: 'Basic ' + Utilities.base64Encode(c.sid + ':' + c.token) }
-    });
-    if (res.getResponseCode() < 300) return '';
-    var err = {};
-    try { err = JSON.parse(res.getContentText()); } catch (e) { /* not JSON */ }
-    if (Number(err.code) === 21610) return 'They replied STOP, so texts are turned off.';
-    return 'Text not sent: ' + String(err.message || 'error ' + res.getResponseCode()).slice(0, 200);
+    var res, code;
+    for (var tries = 0; tries < 3; tries++) {
+      if (tries) Utilities.sleep(5000);
+      res = UrlFetchApp.fetch('https://api.getclearstream.com/v1/texts', opts);
+      code = res.getResponseCode();
+      if (code !== 429) break; // 429: too many at once and not sent, so trying again is safe
+    }
+    if (code >= 200 && code < 300) return '';
+    var text = String(res.getContentText() || ''), why = '';
+    try { var j = JSON.parse(text), e = j.error || j; why = typeof e === 'string' ? e : e.message || JSON.stringify(e); } catch (err) { why = ''; }
+    if (/opt(ed)?[ -]?out|unsubscrib/i.test(why)) return 'They replied STOP to church texts, so texts are turned off.';
+    return 'Text not sent: ' + String(why || 'Clearstream error ' + code).slice(0, 200);
   } catch (e) {
     return 'Text not sent: ' + String(e.message).slice(0, 200);
   }
+}
+
+/** Settings → Send a test text. Shows exactly what Clearstream says if it doesn't go. */
+function apiTestText(number) {
+  assertAdmin_(currentUser_());
+  var to = phone_(number);
+  if (!to) throw new Error('Enter a 10-digit mobile number, like 412-555-0100.');
+  var problem = sendText_(to, 'This is a test from ' + (readSettings_()['Brand header text'] || 'Calvary Meetings') + '. Texting works.');
+  if (problem) throw new Error(problem);
+  return { ok: true };
 }
 
 // ===== Meetings.gs =====
@@ -1026,7 +1043,7 @@ function remindOne_(m) {
   eachGuest_(guestsOf_(id).filter(function (g) { return synced.rsvp[g.email] !== 'declined'; }), function (g) {
     var problem = '', texted = false;
     if (canText_(g) && (m.remindVia !== 'email' || !g.email)) {
-      problem = sendText_(g.phone, 'Reminder: ' + what_(m, host) + ' is ' + shortTime_(m.start) + '. ' + where_(m) + 'Details: ' + guestLink_(g));
+      problem = sendText_(g.phone, 'Reminder: ' + what_(m, host) + ' is ' + shortTime_(m.start) + '. ' + where_(m).trim()); // short enough for one credit
       texted = !problem;
     }
     // Text-only still falls back to email when a text can't go through.
@@ -1370,6 +1387,7 @@ function apiAdminData() {
     settings: values,
     people: readTable_(TABLES.PEOPLE).map(clean_),
     roles: [ROLES.ADMIN, ROLES.STAFF],
+    smsReady: !!smsConfig_(),
     dataUrl: db_().getUrl()
   };
 }
@@ -1413,7 +1431,7 @@ function apiSavePerson(p) {
 function apiMap_() {
   return {
     apiBootstrap: apiBootstrap, apiSetMyProfile: apiSetMyProfile, apiSignOut: apiSignOut,
-    apiAdminData: apiAdminData, apiSaveSettings: apiSaveSettings, apiSavePerson: apiSavePerson,
+    apiAdminData: apiAdminData, apiSaveSettings: apiSaveSettings, apiSavePerson: apiSavePerson, apiTestText: apiTestText,
     apiMeetings: apiMeetings, apiMeeting: apiMeeting, apiOpenTimes: apiOpenTimes, apiCreateMeeting: apiCreateMeeting,
     apiAddGuests: apiAddGuests, apiNudgeGuests: apiNudgeGuests, apiBookMeeting: apiBookMeeting, apiAnswerRequest: apiAnswerRequest,
     apiCancelMeeting: apiCancelMeeting, apiSaveBooking: apiSaveBooking

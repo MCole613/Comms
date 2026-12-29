@@ -13,7 +13,7 @@ function app({ sms = true } = {}) {
   g.setup();
   g.__call('apiSavePerson', { email: ADMIN, name: 'Michael Cole', role: 'Admin' });
   g.__call('apiSavePerson', { email: PASTOR, name: 'Pat Pastor', role: 'Staff' });
-  if (sms) Object.assign(g.__props, { TWILIO_ACCOUNT_SID: 'AC1', TWILIO_AUTH_TOKEN: 'secret', TWILIO_FROM: '+14125550199' });
+  if (sms) Object.assign(g.__props, { CLEARSTREAM_API_KEY: 'secret' });
   g.__mail.length = 0;
   return g;
 }
@@ -148,7 +148,7 @@ test('moving or deleting the event in Google Calendar is picked up', () => {
 test('texting: STOP turns texts off, problems are shown, text-only falls back to email', () => {
   const g = app();
   g.__call('apiCreateMeeting', { ...POLL, mode: 'fixed', options: [T1], remindVia: 'text' });
-  Object.assign(g.__twilio, { code: 400, body: '{"code":21610,"message":"unsubscribed"}' });
+  Object.assign(g.__sms, { code: 422, body: '{"error":{"message":"This subscriber has opted out."}}' });
   g.__setNow(at(5, 10)); g.sendMeetingReminders();
   assert.deepEqual(g.__mail.map(m => m.to), ['ann@gmail.test', 'cy@work.test']);
   const d = g.__call('apiMeeting', 'MTG-2027-001');
@@ -285,4 +285,38 @@ test('links use the install page once it is set, and only an https address count
   assert.equal(g.installOrigin_(g.readSettings_()), 'https://meet.church.test');
   assert.equal(g.installOrigin_({ 'Install page address': 'http://x.test' }), '');
   assert.equal(g.installOrigin_({ 'Install page address': 'https://x.test.evil"onload' }), '');
+});
+
+test('Clearstream: request format, busy retry, and errors in plain words', () => {
+  const g = app();
+  assert.equal(g.sendText_('+14125550100', 'It\u2019s on'), '');
+  assert.equal(g.__texts[0].url, 'https://api.getclearstream.com/v1/texts');
+  assert.equal(g.__texts[0].key, 'secret');
+  assert.deepEqual(JSON.parse(JSON.stringify(g.__texts[0].sent)), { to: '+14125550100', text_body: "It's on", use_default_header: true });
+  Object.assign(g.__props, { CLEARSTREAM_FROM: '+14125550199', CLEARSTREAM_HEADER: 'Calvary' });
+  g.sendText_('+14125550100', 'Hi');
+  assert.deepEqual(JSON.parse(JSON.stringify(g.__texts[1].sent)), { to: '+14125550100', text_body: 'Hi', from: '+14125550199', text_header: 'Calvary' });
+  g.__texts.length = 0;
+  g.__sms.queue.push({ code: 429, body: '' });
+  assert.equal(g.sendText_('+14125550100', 'Hi'), '');
+  assert.equal(g.__texts.length, 2, 'waits and tries again');
+  g.__sms.queue.push({ code: 500, body: '<html>' });
+  assert.equal(g.sendText_('+14125550100', 'Hi'), 'Text not sent: Clearstream error 500');
+});
+
+test('only admins send a test text, and problems are shown', () => {
+  const g = app();
+  g.__call('apiTestText', '412-555-0100');
+  assert.match(g.__texts[0].Body, /Texting works/);
+  g.__sms.queue.push({ code: 401, body: '{"message":"Invalid API key"}' });
+  assert.throws(() => g.__call('apiTestText', '412-555-0100'), /Invalid API key/);
+  g.__setUser(PASTOR);
+  assert.throws(() => g.__call('apiTestText', '412-555-0100'), /admin/i);
+});
+
+test('a 24-hour reminder fits in one text', () => {
+  const g = app();
+  g.__call('apiCreateMeeting', { ...POLL, mode: 'fixed', options: [T1] });
+  g.__texts.length = 0; g.__setNow(at(5, 10)); g.sendMeetingReminders();
+  assert.ok(g.__texts[0].Body.length < 140, 'leaves room for the header');
 });

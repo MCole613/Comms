@@ -123,7 +123,7 @@ function createContext({ userEmail, now, owner = 'admin@example.org', sources })
   const mail = [];
   const gcal = makeGoogleCalendar();
   const texts = [];
-  const twilio = { code: 201, body: '{}' };
+  const sms = { code: 200, body: '{}', queue: [] };
   const props = {};
   const spreadsheets = {};
   const cache = {};
@@ -159,6 +159,7 @@ function createContext({ userEmail, now, owner = 'admin@example.org', sources })
       base64Encode: (s) => Buffer.from(s).toString('base64'),
       base64Decode: (s) => Buffer.from(s, 'base64'),
       newBlob: (bytes, mimeType, name) => ({ bytes, mimeType, name }),
+      sleep() {},
       getUuid: () => require('node:crypto').randomUUID(),
       DigestAlgorithm: { SHA_256: 'sha256' },
       computeDigest: (alg, s) => [...require('node:crypto').createHash(alg).update(String(s)).digest()].map(b => (b > 127 ? b - 256 : b))
@@ -169,7 +170,7 @@ function createContext({ userEmail, now, owner = 'admin@example.org', sources })
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
     MailApp: { sendEmail: (m) => mail.push(m) },
     Calendar: gcal.api,
-    UrlFetchApp: { fetch: (url, o) => { texts.push({ url, ...o.payload, auth: o.headers.Authorization }); return { getResponseCode: () => twilio.code, getContentText: () => twilio.body }; } },
+    UrlFetchApp: { fetch: (url, o) => { const p = JSON.parse(o.payload); texts.push({ url, To: p.to, Body: p.text_body, sent: p, key: o.headers['X-Api-Key'] }); const r = sms.queue.shift() || sms; return { getResponseCode: () => r.code, getContentText: () => r.body }; } },
     DriveApp: drive.api,
     CalendarApp: { getCalendarById: (id) => (id === 'master@group.calendar.google.com' ? calendar : null) },
     ScriptApp: {
@@ -193,7 +194,7 @@ function createContext({ userEmail, now, owner = 'admin@example.org', sources })
     __setUser: (e) => { currentUser = e; },
     __token: () => tokens[currentUser] || (tokens[currentUser] = ctx.createSession_(currentUser)),
     __api: (name, ...args) => ctx.call(ctx.__token(), name, args),
-    __cache: cache, __gcal: gcal, __texts: texts, __twilio: twilio, __props: props,
+    __cache: cache, __gcal: gcal, __texts: texts, __sms: sms, __props: props,
     __public: (name, ...args) => ctx[name](...args),
     __today: () => new FakeDate(),
     __setNow: (d) => { clock = d; },
