@@ -1,0 +1,1060 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <style>
+    :root {
+      --brand: <?= brand.headerColor ?>;
+      --accent: <?= brand.accent ?>;
+    }
+  </style>
+  <style>
+  /* Plain, calm UI: one system font, neutral greys, the church's brand color
+     only for the primary action, links and the header accent. */
+  :root {
+    --ink: #1f2933;
+    --muted: #5f6b76;
+    --faint: #8a949d;
+    --line: #e1e5e9;
+    --bg: #f6f7f8;
+    --card: #ffffff;
+    --hover: #f9fafb;
+    --ok: #1d7044;
+    --ok-bg: #eaf5ee;
+    --warn: #8a5a00;
+    --warn-bg: #fdf4e3;
+    --bad: #b42318;
+    --bad-bg: #fdecea;
+    --info-bg: #eef6fa;
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; font: 16px/1.5 var(--font); color: var(--ink); background: var(--bg); }
+  h2 { font-size: 22px; line-height: 1.25; margin: 0 0 4px; font-weight: 650; text-wrap: balance; }
+  h3 { font-size: 17px; margin: 0 0 10px; font-weight: 650; }
+  p { margin: 0 0 10px; }
+  a { color: var(--accent); }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  .muted { color: var(--muted); }
+  :focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 2px; }
+
+  /* ---------- header ---------- */
+  /* Two rows: church name + account links, then the menu. */
+  .topbar { background: var(--card); border-bottom: 3px solid var(--brand); display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 16px;
+    padding: 0 max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px)); }
+  .brand { font-weight: 700; font-size: 17px; padding: 14px 0 6px; color: var(--ink); }
+  .tabs { display: flex; flex-wrap: wrap; gap: 2px; grid-column: 1 / -1; grid-row: 2; margin-left: -10px; }
+  .tab { background: none; border: 0; color: var(--muted); padding: 8px 10px 10px; cursor: pointer; font-size: 15px; border-bottom: 3px solid transparent; margin-bottom: -3px; }
+  .tab:hover { color: var(--ink); }
+  .tab.active { color: var(--ink); font-weight: 600; border-bottom-color: var(--ink); }
+  .badge { display: inline-block; min-width: 20px; padding: 0 6px; margin-left: 4px; border-radius: 10px; background: var(--ink); color: #fff; font-size: 12px; line-height: 20px; text-align: center; font-weight: 600; }
+  .who { font-size: 14px; color: var(--muted); display: flex; gap: 14px; align-items: center; padding-top: 8px; }
+  .link-ink { background: none; border: 0; color: var(--muted); text-decoration: underline; cursor: pointer; padding: 0; font-size: 14px; }
+  .menu-btn { display: none; background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 6px 12px; font-size: 15px; cursor: pointer; }
+  @media (max-width: 820px) {
+    .brand { padding: 14px 0; }
+    .menu-btn { display: block; grid-column: 2; grid-row: 1; }
+    .tabs { display: none; flex-direction: column; padding-bottom: 8px; margin-left: 0; }
+    .tabs.open { display: flex; }
+    .tab { text-align: left; padding: 11px 4px; border-bottom: 0; margin: 0; }
+    .tab.active { border-bottom: 0; text-decoration: underline; }
+    .who { display: none; grid-column: 1 / -1; grid-row: 3; padding: 4px 0 14px; }
+    .tabs.open + .who { display: flex; }
+  }
+  body.signed-out .tabs, body.signed-out .who, body.signed-out .menu-btn { display: none; }
+
+  /* ---------- layout ---------- */
+  main { max-width: 1120px; margin: 0 auto; padding: 24px max(16px, env(safe-area-inset-right, 0px)) 64px max(16px, env(safe-area-inset-left, 0px)); }
+  .view { display: none; }
+  .view.active { display: block; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 20px; margin-bottom: 16px; min-width: 0; }
+  .card-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+  .card-head h2, .card-head h3 { margin: 0; }
+  .page-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+  .page-head p { margin: 4px 0 0; }
+  .layout-2col { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 16px; align-items: start; }
+  .sticky { position: sticky; top: 16px; }
+  .home-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 900px) { .layout-2col, .home-grid { grid-template-columns: 1fr; } .sticky { position: static; } }
+
+  /* ---------- buttons ---------- */
+  button.primary, a.primary { background: var(--accent); color: #fff; border: 0; padding: 11px 18px; border-radius: 6px; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-block; }
+  button.primary:hover { filter: brightness(.95); }
+  button.secondary, a.secondary { background: var(--card); color: var(--ink); border: 1px solid #c9d0d6; padding: 10px 16px; border-radius: 6px; font-weight: 500; cursor: pointer; text-decoration: none; display: inline-block; }
+  button.secondary:hover, a.secondary:hover { background: var(--hover); }
+  button.danger { background: var(--card); color: var(--bad); border: 1px solid #ecc4bf; padding: 10px 16px; border-radius: 6px; font-weight: 500; cursor: pointer; }
+  button.small { padding: 6px 12px; font-size: 14px; }
+  button:disabled { opacity: .55; cursor: default; }
+  button.link { background: none; border: 0; color: var(--accent); cursor: pointer; padding: 0; text-decoration: underline; }
+  .back { margin-bottom: 14px; }
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; align-items: center; }
+  .actions { margin-top: 22px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .seg { display: inline-flex; border: 1px solid #c9d0d6; border-radius: 6px; overflow: hidden; }
+  .seg button { background: var(--card); border: 0; border-left: 1px solid #c9d0d6; padding: 7px 14px; font-size: 14px; cursor: pointer; }
+  .seg button:first-child { border-left: 0; }
+  .seg button.on { background: var(--ink); color: #fff; }
+
+  /* ---------- messages ---------- */
+  .notice { padding: 12px 14px; border-radius: 6px; margin-bottom: 16px; white-space: pre-wrap; border: 1px solid transparent; }
+  .notice.ok { background: var(--ok-bg); color: var(--ok); border-color: #cfe7d7; }
+  .notice.err { background: var(--bad-bg); color: var(--bad); border-color: #f2cbc6; }
+  .notice.warn { background: var(--warn-bg); color: var(--warn); border-color: #f1dfb8; }
+  .notice.info { background: var(--info-bg); color: var(--ink); border-color: #d6e7f0; }
+  .empty { padding: 20px 0; color: var(--muted); }
+  .spinner { color: var(--muted); padding: 16px 0; }
+
+  /* ---------- status text ---------- */
+  .tag { display: inline-block; font-size: 13px; font-weight: 600; padding: 2px 9px; border-radius: 4px; background: #eef0f2; color: var(--muted); white-space: nowrap; }
+  .tag.ok { background: var(--ok-bg); color: var(--ok); }
+  .tag.attn { background: var(--warn-bg); color: var(--warn); }
+  .tag.bad { background: var(--bad-bg); color: var(--bad); }
+  .due { font-size: 14px; color: var(--muted); }
+  .due.late { color: var(--bad); font-weight: 600; }
+  .due.soon { color: var(--warn); font-weight: 600; }
+
+  /* ---------- lists ---------- */
+  .item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 16px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .item:last-child { border-bottom: 0; }
+  .item.clickable { cursor: pointer; }
+  .item.clickable:hover .title { text-decoration: underline; }
+  .item .title { font-weight: 600; }
+  .item .sub { font-size: 14px; color: var(--muted); }
+  .item .right { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+  .item.task { grid-template-columns: 28px minmax(0, 1fr) auto; }
+  .item.task .check { width: 20px; height: 20px; accent-color: var(--accent); cursor: pointer; margin: 0; }
+  .item.task .check:disabled { cursor: default; opacity: .35; }
+  .item.is-done .title { text-decoration: line-through; color: var(--faint); }
+  @media (max-width: 640px) {
+    .item { grid-template-columns: minmax(0, 1fr); }
+    .item .right { justify-content: flex-start; }
+    .item.task { grid-template-columns: 28px minmax(0, 1fr); }
+    .item.task > .right { grid-column: 2; }
+  }
+  .group-head { font-size: 13px; font-weight: 600; color: var(--muted); margin: 20px 0 0; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+  .filters { display: flex; gap: 8px; flex-wrap: wrap; }
+  .filters select, .filters input { width: auto; min-width: 170px; margin: 0; }
+  label.inline { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; }
+  input[type=checkbox], input[type=radio] { width: auto; accent-color: var(--accent); }
+
+  /* ---------- request page ---------- */
+  .steps { display: flex; list-style: none; padding: 0; margin: 16px 0 4px; gap: 4px; flex-wrap: wrap; }
+  .steps li { flex: 1 1 110px; font-size: 13px; color: var(--faint); padding-top: 8px; border-top: 4px solid var(--line); }
+  .steps li.done { color: var(--muted); border-top-color: var(--ok); }
+  .steps li.now { color: var(--ink); font-weight: 600; border-top-color: var(--accent); }
+  .next { border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 6px; padding: 14px 16px; margin-top: 16px; background: var(--card); }
+  .next h3 { margin-bottom: 6px; }
+  .next p:last-child { margin-bottom: 0; }
+  .panel { border: 1px solid var(--line); border-radius: 6px; padding: 16px; margin-top: 16px; }
+  .panel h3 { margin-bottom: 8px; }
+  .panel label { display: block; font-weight: 600; font-size: 15px; margin-bottom: 12px; }
+  .panel label > select, .panel label > textarea, .panel label > input { margin-top: 6px; }
+  details.more { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 12px; }
+  details.more summary { cursor: pointer; font-weight: 600; color: var(--ink); }
+  details.more[open] summary { margin-bottom: 12px; }
+  .kv { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 8px 16px; margin: 0; }
+  .kv dt { color: var(--muted); font-size: 15px; }
+  .kv dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+  @media (max-width: 640px) { .kv { grid-template-columns: 1fr; gap: 2px; } .kv dd { margin-bottom: 10px; } }
+  .log { white-space: pre-wrap; font: inherit; font-size: 15px; background: var(--bg); border-radius: 6px; padding: 12px; margin: 0; }
+  .activity { list-style: none; margin: 0; padding: 0; }
+  .activity li { padding: 10px 0; border-bottom: 1px solid var(--line); white-space: pre-wrap; overflow-wrap: anywhere; font-size: 15px; }
+  .activity li:last-child { border-bottom: 0; }
+  .activity .when { font-size: 13px; color: var(--muted); }
+  select.assign { width: auto; max-width: 190px; padding: 6px 8px; font-size: 14px; margin: 0; }
+
+  /* ---------- forms ---------- */
+  .form-intro { white-space: pre-wrap; color: var(--muted); margin: 6px 0 4px; }
+  fieldset { border: 0; border-top: 1px solid var(--line); margin: 24px 0 0; padding: 18px 0 0; min-width: 0; }
+  fieldset:first-of-type { border-top: 0; margin-top: 6px; padding-top: 0; }
+  legend { font-weight: 650; font-size: 18px; padding-right: 8px; }
+  .section-help { color: var(--muted); margin: 0 0 14px; white-space: pre-wrap; }
+  .q { margin-bottom: 20px; }
+  .q > .qt { display: block; font-weight: 600; margin-bottom: 6px; }
+  .q .req { color: var(--muted); font-weight: 400; font-size: 14px; }
+  .q .qh { font-size: 14px; color: var(--muted); margin: -2px 0 8px; white-space: pre-wrap; }
+  .q .qh.long { max-height: 3.1em; overflow: hidden; cursor: pointer; position: relative; }
+  .q .qh.long::after { content: "Show more"; position: absolute; right: 0; bottom: 0; background: var(--card); color: var(--accent); padding-left: 6px; text-decoration: underline; }
+  .q .qh.long.open { max-height: none; }
+  .q .qh.long.open::after { display: none; }
+  input, select, textarea { display: block; width: 100%; padding: 10px 12px; border: 1px solid #c9d0d6; border-radius: 6px; background: var(--card); }
+  input[readonly] { background: var(--bg); color: var(--muted); }
+  .opts { display: grid; gap: 6px; }
+  .opts.grid { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+  .opt { display: flex; align-items: flex-start; gap: 10px; border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; cursor: pointer; }
+  .opt input { margin-top: 4px; flex: none; }
+  .opt:has(input:checked) { border-color: var(--accent); background: var(--info-bg); }
+  .q.invalid input, .q.invalid select, .q.invalid textarea, .q.invalid .opt { border-color: var(--bad); }
+  .q.invalid > .qt::after { content: " Please answer this."; color: var(--bad); font-weight: 400; font-size: 14px; }
+  .weeks { font-size: 14px; margin-top: 6px; }
+  .howto ol { padding-left: 20px; margin: 0 0 14px; }
+  .howto li { margin-bottom: 8px; }
+  table.runway { width: 100%; border-collapse: collapse; font-size: 15px; margin: 6px 0 10px; }
+  table.runway td { padding: 6px 0; border-bottom: 1px solid var(--line); }
+  table.runway td:last-child { text-align: right; font-weight: 600; }
+  .profile { max-width: 520px; margin: 32px auto; }
+
+  /* ---------- meetings ---------- */
+  [hidden] { display: none !important; }
+  .public { max-width: 680px; margin: 0 auto; }
+  .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0 16px; align-items: end; }
+  label.q { display: block; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { background: var(--card); border: 1px solid #c9d0d6; border-radius: 6px; padding: 9px 12px; min-height: 44px; cursor: pointer; font-variant-numeric: tabular-nums; }
+  .chip:hover { background: var(--hover); }
+  .chip.on { background: var(--ink); border-color: var(--ink); color: #fff; font-weight: 600; }
+  .day-times { padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .day-name { margin-bottom: 8px; }
+  #chosen { margin: 16px 0; }
+  .qt { font-weight: 600; }
+  .picked { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .guest { display: grid; grid-template-columns: 1fr 1.3fr 1fr auto; gap: 8px; margin-bottom: 10px; align-items: center; }
+  .copy { display: flex; gap: 8px; margin-bottom: 10px; }
+  .copy button { flex: none; }
+  .copy input { min-width: 0; }
+  .public .seg button { min-height: 44px; }
+  @media (max-width: 640px) {
+    .guest { grid-template-columns: 1fr; border-bottom: 1px solid var(--line); padding-bottom: 12px; }
+    .guest button { justify-self: start; }
+    .day-times .chips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .day-times .chip { padding: 9px 4px; font-size: 15px; }
+  }
+
+  /* ---------- admin ---------- */
+  table.people { width: 100%; border-collapse: collapse; font-size: 15px; }
+  table.people th { text-align: left; font-size: 13px; color: var(--muted); font-weight: 600; padding: 6px; border-bottom: 1px solid var(--line); }
+  table.people td { padding: 6px; border-bottom: 1px solid var(--line); }
+  table.people input, table.people select { padding: 7px 9px; font-size: 15px; }
+  .settings-grid { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 12px 16px; align-items: start; }
+  .settings-grid .k { font-weight: 600; font-size: 15px; padding-top: 10px; }
+  .settings-grid .h { font-size: 13px; color: var(--muted); margin-top: 4px; }
+  @media (max-width: 640px) { .settings-grid { grid-template-columns: 1fr; } }
+
+  /* ---------- dialog ---------- */
+  .modal { position: fixed; inset: 0; background: rgba(31, 41, 51, .45); display: flex; align-items: flex-start; justify-content: center; padding: 40px 16px; overflow: auto; z-index: 10; }
+  .modal[hidden] { display: none; }
+  .modal-box { width: 100%; max-width: 640px; position: relative; }
+  .modal-x { position: absolute; right: 12px; top: 12px; }
+  .help h3 { margin-top: 18px; }
+  .help ol, .help ul { padding-left: 20px; }
+  .help li { margin-bottom: 6px; }
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><?= brand.headerText ?></div>
+    <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="tabs">Menu</button>
+    <nav class="tabs" id="tabs" aria-label="Main">
+      <button class="tab active" data-view="meetings" type="button">Meetings</button>
+      <button class="tab" data-view="admin" data-role="admin" type="button" hidden>Settings</button>
+    </nav>
+    <div class="who">
+      <span id="who"></span>
+      <button class="link-ink" id="signOut" type="button">Sign out</button>
+    </div>
+  </header>
+
+  <main>
+    <div id="notice" class="notice" role="status" hidden></div>
+    <section class="view" id="view-login"><div id="login"></div></section>
+    <section class="view active" id="view-meetings"><div id="meetings"><div class="spinner">Loading…</div></div></section>
+    <section class="view" id="view-meeting"><button class="secondary small back" id="meetingBack" type="button">Back to meetings</button><div id="meeting"></div></section>
+    <section class="view" id="view-guest"><div id="guest"></div></section>
+    <section class="view" id="view-admin"><div id="admin"></div></section>
+  </main>
+
+  <div class="modal" id="modal" hidden>
+    <div class="modal-box card" role="dialog" aria-modal="true">
+      <button class="secondary small modal-x" id="modalClose" type="button">Close</button>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <script>
+(function () {
+  'use strict';
+
+  var S = { boot: null, mtg: null };
+
+  /* ================= helpers ================= */
+  function $(sel) { return document.querySelector(sel); }
+  function el(tag, attrs, kids) {
+    var n = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (k) {
+      var v = attrs[k];
+      if (v === undefined || v === null || v === false) return;
+      if (k === 'class') n.className = v;
+      else if (k === 'text') n.textContent = v;
+      else if (k.slice(0, 2) === 'on') n.addEventListener(k.slice(2), v);
+      else if (k === 'value') n.value = v;
+      else n.setAttribute(k, v === true ? '' : v);
+    });
+    (kids || []).forEach(function (c) {
+      if (c === null || c === undefined || c === false) return;
+      n.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
+    });
+    return n;
+  }
+  function clear(n) { while (n.firstChild) n.removeChild(n.firstChild); return n; }
+  function spinner(n, msg) { clear(n).appendChild(el('div', { class: 'spinner', text: msg || 'Loading…' })); }
+
+  /* Signed-in calls all go through the server's call(token, name, args). */
+  var TOKEN_KEY = 'calvaryMeetingsToken';
+  function loadToken() { try { return localStorage.getItem(TOKEN_KEY) || ''; } catch (e) { return ''; } }
+  function saveToken(t) { S.token = t; try { if (t) localStorage.setItem(TOKEN_KEY, t); else localStorage.removeItem(TOKEN_KEY); } catch (e) { /* memory only */ } }
+  S.token = loadToken();
+
+  function rawCall(fn, args) {
+    return new Promise(function (resolve, reject) {
+      var r = google.script.run.withSuccessHandler(resolve).withFailureHandler(function (e) {
+        reject(e && e.message ? e : new Error(String(e)));
+      });
+      r[fn].apply(r, args);
+    });
+  }
+  function api(name) {
+    var args = Array.prototype.slice.call(arguments, 1);
+    return rawCall('call', [S.token, name, args]).catch(function (e) {
+      if (/SIGNIN:/.test(e.message)) {
+        saveToken('');
+        showLogin(e.message.replace(/^.*SIGNIN:\s*/, ''));
+        return new Promise(function () {}); // the sign-in screen takes over
+      }
+      throw e;
+    });
+  }
+
+  function parseDate(iso) { var p = String(iso).split('-'); return new Date(+p[0], +p[1] - 1, +p[2] || 1); }
+  function iso(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  var WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  /** "Friday November-20-2026" — weekdays are bolded on screen by boldDays(). */
+  function pretty(s) {
+    if (!s) return '—';
+    var d = parseDate(s);
+    // Non-breaking hyphens keep "November-20-2026" on one line; it can only wrap after the weekday.
+    return WEEKDAYS[d.getDay()] + ' ' + MONTHS[d.getMonth()] + '\u2011' + d.getDate() + '\u2011' + d.getFullYear();
+  }
+  /** "2026-11-20 09:00" → "Friday November-20-2026, 9:00 AM" */
+  function prettyStamp(s) {
+    var m = /^(\d{4}-\d{2}-\d{2})(?: (\d{1,2}):(\d{2}))?/.exec(String(s || ''));
+    if (!m) return s || '';
+    if (!m[2]) return pretty(m[1]);
+    var h = +m[2];
+    return pretty(m[1]) + ', ' + ((h % 12) || 12) + ':' + m[3] + (h < 12 ? ' AM' : ' PM');
+  }
+
+  /* Bold every weekday name on the page, wherever it appears. */
+  var DAY_RE = /\b(Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday)\b/;
+  var SKIP = { B: 1, STRONG: 1, TEXTAREA: 1, OPTION: 1, SELECT: 1, SCRIPT: 1, STYLE: 1, TITLE: 1, INPUT: 1 };
+  function boldDays(rootNode) {
+    if (!rootNode || !rootNode.isConnected) return; // already removed from the page
+    var walker = document.createTreeWalker(rootNode, NodeFilter.SHOW_TEXT, {
+      acceptNode: function (n) {
+        for (var p = n.parentNode; p && p !== rootNode.parentNode; p = p.parentNode) if (SKIP[p.nodeName]) return NodeFilter.FILTER_REJECT;
+        return DAY_RE.test(n.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+      }
+    });
+    var nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    nodes.forEach(function (n) {
+      var parts = n.nodeValue.split(/\b(Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday)\b/);
+      var frag = document.createDocumentFragment();
+      parts.forEach(function (part, i) {
+        if (!part) return;
+        if (i % 2) { var b = document.createElement('b'); b.textContent = part; frag.appendChild(b); }
+        else frag.appendChild(document.createTextNode(part));
+      });
+      n.parentNode.replaceChild(frag, n);
+    });
+  }
+  new MutationObserver(function (records) {
+    records.forEach(function (r) {
+      r.addedNodes.forEach(function (n) { if (n.nodeType === 1 || n.nodeType === 3) boldDays(n.nodeType === 3 ? n.parentNode : n); });
+      if (r.type === 'characterData' && r.target.parentNode) boldDays(r.target.parentNode);
+    });
+  }).observe(document.body, { childList: true, subtree: true, characterData: true });
+  function first(name) { return String(name || '').split(' ')[0]; }
+
+  function notice(msg, kind) {
+    var n = $('#notice');
+    n.className = 'notice ' + (kind || 'ok');
+    n.textContent = msg;
+    n.hidden = false;
+    window.scrollTo(0, 0);
+    clearTimeout(notice.t);
+    if (kind !== 'err') notice.t = setTimeout(function () { n.hidden = true; }, 9000);
+  }
+  function fail(e) { notice(e.message || String(e), 'err'); }
+
+  function busy(btn, label) {
+    var old = btn.textContent;
+    btn.disabled = true; btn.textContent = label || 'Working…';
+    return function () { btn.disabled = false; btn.textContent = old; };
+  }
+
+  function isMe(email) { return S.boot && email === S.boot.user.email; }
+
+  /* ================= navigation ================= */
+  var loaders = { meetings: loadMeetings, admin: loadAdmin };
+  function show(view) {
+    document.querySelectorAll('.view').forEach(function (v) { v.classList.toggle('active', v.id === 'view-' + view); });
+    document.querySelectorAll('.tab').forEach(function (t) { t.classList.toggle('active', t.dataset.view === view); });
+    $('#tabs').classList.remove('open');
+    $('#menuBtn').setAttribute('aria-expanded', 'false');
+    $('#menuBtn').textContent = 'Menu';
+    $('#notice').hidden = true;
+    window.scrollTo(0, 0);
+    if (loaders[view]) loaders[view]();
+  }
+  document.querySelectorAll('.tab').forEach(function (t) { t.addEventListener('click', function () { show(t.dataset.view); }); });
+  $('#menuBtn').addEventListener('click', function () {
+    var open = $('#tabs').classList.toggle('open');
+    $('#menuBtn').setAttribute('aria-expanded', open ? 'true' : 'false');
+    $('#menuBtn').textContent = open ? 'Close menu' : 'Menu';
+  });
+  $('#meetingBack').addEventListener('click', function () { show('meetings'); });
+  $('#modalClose').addEventListener('click', closeModal);
+  $('#modal').addEventListener('click', function (e) { if (e.target.id === 'modal') closeModal(); });
+  function openModal() { $('#modal').hidden = false; return clear($('#modalBody')); }
+  function closeModal() { $('#modal').hidden = true; }
+
+  /* ================= boot ================= */
+  function start() {
+    // Meeting guests and booking links open without signing in.
+    google.script.url.getLocation(function (loc) {
+      var p = (loc && loc.parameter) || {};
+      if (p.m || p.book) openPublic(p); else startApp();
+    });
+  }
+  function startApp() {
+    if (!S.token) { showLogin(); return; }
+    document.body.classList.remove('signed-out');
+    api('apiBootstrap').then(booted).catch(function (e) {
+      clear($('#meetings')).appendChild(el('div', { class: 'notice err', text: e.message }));
+    });
+  }
+  function booted(b) {
+    S.boot = b;
+    $('#who').textContent = b.user.name || b.user.email;
+    document.querySelectorAll('[data-role=admin]').forEach(function (t) { t.hidden = !b.user.isAdmin; });
+    if (!b.user.known) { askName(); return; }
+    google.script.url.getLocation(function (loc) {
+      var p = loc.parameter || {};
+      if (p.meeting) openMeeting(p.meeting); else show('meetings');
+    });
+  }
+  function askName() {
+    var name = el('input', { type: 'text', autocomplete: 'name', placeholder: 'First and last name' });
+    var btn = el('button', { class: 'primary', type: 'submit', text: 'Continue' });
+    var form = el('form', { class: 'card profile', novalidate: true }, [el('h2', { text: 'Welcome. What is your name?' }), el('p', { class: 'muted', text: 'We only ask once. Guests see it on your invites.' }), field('Your name', name), btn]);
+    form.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var done = busy(btn);
+      api('apiSetMyProfile', name.value).then(function () { startApp(); }).catch(function (e) { done(); fail(e); });
+    });
+    document.querySelectorAll('.view').forEach(function (v) { v.classList.toggle('active', v.id === 'view-meetings'); });
+    clear($('#meetings')).appendChild(form);
+  }
+
+  /* ================= sign in ================= */
+  function showLogin(message) {
+    document.body.classList.add('signed-out');
+    document.querySelectorAll('.view').forEach(function (v) { v.classList.toggle('active', v.id === 'view-login'); });
+    var box = clear($('#login'));
+    var email = el('input', { type: 'email', id: 'loginEmail', autocomplete: 'email', placeholder: 'you@example.com' });
+    var code = el('input', { type: 'text', id: 'loginCode', inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: '6', placeholder: '6-digit code' });
+    var msg = el('div', { class: 'muted', style: 'min-height:1.5em' });
+    var codeStep = el('div', { hidden: true }, [el('div', { class: 'q' }, [el('span', { class: 'qt', text: 'Code from your email' }), code])]);
+    var btn = el('button', { class: 'primary', type: 'submit', text: 'Email me a code' });
+    var again = el('button', { class: 'link', type: 'button', text: 'Use a different email', hidden: true });
+    var form = el('form', { class: 'card profile', novalidate: true }, [
+      el('h2', { text: 'Sign in' }),
+      el('p', { class: 'muted', text: message || 'Enter your email and we\'ll send you a sign-in code. You\'ll stay signed in on this device.' }),
+      el('div', { class: 'q' }, [el('span', { class: 'qt', text: 'Email' }), email]),
+      codeStep, msg, el('div', { class: 'actions' }, [btn, again])
+    ]);
+    again.addEventListener('click', function () { codeStep.hidden = true; again.hidden = true; email.readOnly = false; btn.textContent = 'Email me a code'; msg.textContent = ''; email.focus(); });
+    form.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var sending = codeStep.hidden;
+      var done = busy(btn, sending ? 'Sending…' : 'Checking…');
+      var p = sending ? rawCall('apiRequestCode', [email.value]) : rawCall('apiVerifyCode', [email.value, code.value]);
+      p.then(function (res) {
+        done();
+        if (sending) {
+          codeStep.hidden = false; again.hidden = false; email.readOnly = true;
+          btn.textContent = 'Sign in';
+          msg.textContent = 'If ' + email.value.trim() + ' has access, a code is on its way. Not on the list? Ask an admin to add you.';
+          code.focus();
+        } else {
+          saveToken(res.token);
+          start();
+        }
+      }).catch(function (e) { done(); if (!sending) btn.textContent = 'Sign in'; msg.textContent = e.message.replace(/^Error:\s*/, ''); });
+    });
+    box.appendChild(form);
+  }
+
+  $('#signOut').addEventListener('click', function () {
+    var t = S.token;
+    saveToken('');
+    rawCall('call', [t, 'apiSignOut', []]).catch(function () {});
+    S.boot = null;
+    showLogin('You\'re signed out.');
+  });
+
+  start();
+
+  /* ================= admin ================= */
+  function loadAdmin() {
+    var box = $('#admin');
+    spinner(box);
+    api('apiAdminData').then(function (a) { renderAdmin(box, a); }).catch(fail);
+  }
+  function renderAdmin(box, a) {
+    clear(box);
+    // People
+    var tbody = el('tbody');
+    function personRow(p) {
+      var name = el('input', { value: p.name || '' }), email = el('input', { value: p.email || '', type: 'email' });
+      if (p.email) email.readOnly = true;
+      var role = el('select', {}, a.roles.map(function (x) { return el('option', { value: x, text: x, selected: x === (p.role || 'Staff') ? 'selected' : null }); }));
+      var active = el('select', {}, ['Yes', 'No'].map(function (x) { return el('option', { value: x, text: x, selected: x === (p.active || 'Yes') ? 'selected' : null }); }));
+      var save = el('button', { class: 'secondary small', type: 'button', text: p.email ? 'Save' : 'Add person' });
+      save.addEventListener('click', function () {
+        var done = busy(save);
+        api('apiSavePerson', { email: email.value, name: name.value, role: role.value, active: active.value })
+          .then(function () { done(); notice('Saved ' + (name.value || email.value) + '.'); loadAdmin(); }).catch(function (e) { done(); fail(e); });
+      });
+      return el('tr', {}, [el('td', {}, [name]), el('td', {}, [email]), el('td', {}, [role]), el('td', {}, [active]), el('td', {}, [save])]);
+    }
+    a.people.forEach(function (p) { tbody.appendChild(personRow(p)); });
+    tbody.appendChild(personRow({}));
+    box.appendChild(el('div', { class: 'card' }, [
+      el('h2', { text: 'People' }),
+      el('p', { class: 'muted', text: 'The people who can sign in and schedule meetings. Any email address works; they sign in with a code sent to it. Guests don\'t need to be here.' }),
+      el('ul', { class: 'muted', style: 'margin:0 0 12px;padding-left:20px;font-size:15px' }, [
+        el('li', { text: 'Admin: can also change this page.' }),
+        el('li', { text: 'Staff: schedules meetings and has a booking link.' }),
+        el('li', { text: 'To remove someone, set "Can sign in" to No.' })
+      ]),
+      el('div', { style: 'overflow-x:auto' }, [el('table', { class: 'people' }, [
+        el('thead', {}, [el('tr', {}, ['Name', 'Email', 'Role', 'Can sign in', ''].map(function (h) { return el('th', { text: h }); }))]), tbody])])
+    ]));
+    // Settings
+    var inputs = {};
+    var grid = el('div', { class: 'settings-grid' });
+    a.settings.forEach(function (s) {
+      var input = s.value.length > 60 ? el('textarea', { rows: 2 }) : el('input', {});
+      input.value = s.value;
+      inputs[s.key] = input;
+      grid.appendChild(el('div', { class: 'k', text: s.key }));
+      grid.appendChild(el('div', {}, [input, s.help ? el('div', { class: 'h', text: s.help }) : null]));
+    });
+    var saveBtn = el('button', { class: 'primary', type: 'button', text: 'Save settings' });
+    saveBtn.addEventListener('click', function () {
+      var changes = {};
+      a.settings.forEach(function (s) { if (inputs[s.key].value !== s.value) changes[s.key] = inputs[s.key].value; });
+      var done = busy(saveBtn);
+      api('apiSaveSettings', changes).then(function () { done(); notice('Settings saved. Reload the page to see brand changes.'); }).catch(function (e) { done(); fail(e); });
+    });
+    box.appendChild(el('div', { class: 'card' }, [el('h2', { text: 'Settings' }), el('p', { class: 'muted', text: 'These change how the app works for everyone.' }), grid, el('div', { class: 'actions' }, [saveBtn]),
+      el('p', { class: 'muted', style: 'margin-top:16px' }, ['All data is stored in ', el('a', { href: a.dataUrl, target: '_blank', rel: 'noopener', text: 'the app\'s data file' }), ' (locked; for backups and exports).'])]));
+  }
+
+  /* ================= meetings ================= */
+  var LENGTHS = [15, 20, 30, 45, 60, 90, 120, 180];
+  var REMINDERS = [[10080, '1 week before'], [2880, '2 days before'], [1440, '1 day before'], [180, '3 hours before'], [60, '1 hour before'], [30, '30 minutes before']];
+  function lengthText(n) { n = +n; return n < 60 ? n + ' minutes' : n === 60 ? '1 hour' : (n / 60) + ' hours'; }
+  function clock(hhmm) { var h = +hhmm.slice(0, 2); return ((h % 12) || 12) + ':' + hhmm.slice(3, 5) + (h < 12 ? ' AM' : ' PM'); }
+  function phoneText(p) { var x = /^\+1(\d{3})(\d{3})(\d{4})$/.exec(p || ''); return x ? x[1] + '-' + x[2] + '-' + x[3] : p; }
+  function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many || one + 's'); }
+  function errText(e) { return String(e.message || e).replace(/^Error:\s*/, ''); }
+  function options(list, value) { return list.map(function (x) { return el('option', { value: x[0], text: x[1], selected: String(x[0]) === String(value) ? 'selected' : null }); }); }
+  function field(label, input, help) { return el('label', { class: 'q' }, [el('span', { class: 'qt', text: label }), help ? el('span', { class: 'qh', style: 'display:block', text: help }) : null, input]); }
+  function check(label, on) { var i = el('input', { type: 'checkbox' }); i.checked = !!on; return { input: i, node: el('label', { class: 'opt' }, [i, el('span', { text: label })]) }; }
+  function hourSelect(value) {
+    var list = [];
+    for (var m = 6 * 60; m <= 22 * 60; m += 30) { var t = ('0' + Math.floor(m / 60)).slice(-2) + ':' + ('0' + m % 60).slice(-2); list.push([t, clock(t)]); }
+    return el('select', {}, options(list, value));
+  }
+  function weekdayPicker(on) {
+    var boxes = [];
+    var node = el('div', { class: 'chips' }, WEEKDAYS.map(function (d, i) { var c = check(d.slice(0, 3), on.indexOf(i) >= 0); c.input.setAttribute('aria-label', d); boxes.push(c.input); return c.node; }));
+    return { node: node, value: function () { return boxes.map(function (b, i) { return b.checked ? i : -1; }).filter(function (i) { return i >= 0; }); } };
+  }
+  function reminderPicker(smsReady, via, on) {
+    var boxes = REMINDERS.map(function (r) { var c = check(r[1], on.indexOf(r[0]) >= 0); c.min = r[0]; return c; });
+    var sel = el('select', {}, options([['both', 'Text and email'], ['text', 'Text (email if they have no number)'], ['email', 'Email']], via));
+    return {
+      node: el('div', {}, [
+        el('div', { class: 'q' }, [el('span', { class: 'qt', text: 'Send reminders' }), el('div', { class: 'opts grid' }, boxes.map(function (b) { return b.node; }))]),
+        field('How to remind people', sel, smsReady ? null : 'Texting is not set up yet, so reminders go by email for now.')
+      ]),
+      read: function (o) { o.remindVia = sel.value; o.reminders = boxes.filter(function (b) { return b.input.checked; }).map(function (b) { return b.min; }); }
+    };
+  }
+  /** Read-only link with a Copy button. */
+  function copyBox(link) {
+    var i = el('input', { value: link, readonly: true, 'aria-label': 'Link' });
+    var b = el('button', { class: 'secondary', type: 'button', text: 'Copy link' });
+    b.addEventListener('click', function () {
+      i.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { /* selected, so it can still be copied by hand */ }
+      b.textContent = ok ? 'Copied' : 'Press copy';
+      setTimeout(function () { b.textContent = 'Copy link'; }, 2500);
+    });
+    return el('div', { class: 'copy' }, [i, b]);
+  }
+  /** Buttons for each open time, grouped by day. */
+  function timeGrid(times, isOn, onPick) {
+    var box = el('div', {}), day = '', chips;
+    times.forEach(function (t) {
+      if (t.slice(0, 10) !== day) {
+        day = t.slice(0, 10);
+        chips = el('div', { class: 'chips' });
+        box.appendChild(el('div', { class: 'day-times' }, [el('div', { class: 'day-name', text: pretty(day) }), chips]));
+      }
+      var b = el('button', { type: 'button', class: 'chip' + (isOn(t) ? ' on' : ''), 'aria-pressed': isOn(t) ? 'true' : 'false', text: clock(t.slice(11)), 'data-t': t });
+      b.addEventListener('click', function () { onPick(t); });
+      chips.appendChild(b);
+    });
+    return box;
+  }
+
+  function meetingTag(m) {
+    var tone = { 'Booked': 'ok', 'Requested': 'attn' }[m.status] || '';
+    var text = m.status === 'Requested' ? 'Needs your answer' : m.status === 'Waiting for answers' ? m.answered + ' of ' + m.guests.length + ' answered' : m.status;
+    if (m.status === 'Waiting for answers' && m.answered === m.guests.length) { tone = 'attn'; text = 'Ready to book'; }
+    return el('span', { class: 'tag ' + tone, text: text });
+  }
+  function meetingRow(m) {
+    var who = m.guests.slice(0, 3).join(', ') + (m.guests.length > 3 ? ' and ' + (m.guests.length - 3) + ' more' : '');
+    return el('div', { class: 'item clickable', onclick: function () { openMeeting(m.meetingId); } }, [
+      el('div', {}, [el('div', { class: 'title', text: m.title }),
+        el('div', { class: 'sub', text: [m.start || m.asked ? prettyStamp(m.start || m.asked) : '', who, isMe(m.host) ? '' : 'Host: ' + m.hostName].filter(Boolean).join(' · ') })]),
+      el('div', { class: 'right' }, [meetingTag(m)])
+    ]);
+  }
+
+  function loadMeetings() {
+    var box = $('#meetings');
+    spinner(box);
+    api('apiMeetings').then(function (d) {
+      S.mtg = d;
+      clear(box);
+      box.appendChild(el('div', { class: 'page-head' }, [
+        el('div', {}, [el('h2', { text: 'Meetings' }), el('p', { class: 'muted', text: 'Find a time that works, send the calendar invite, and remind people by text and email.' })]),
+        el('button', { class: 'primary', type: 'button', id: 'newMeeting', text: 'Schedule a meeting', onclick: function () { newMeeting(); } })
+      ]));
+      if (!d.smsReady && S.boot.user.isAdmin) box.appendChild(el('div', { class: 'notice info', text: 'Text messages are not set up yet, so everything goes by email. The setup steps are in the README, under "Text messages".' }));
+      var now = S.boot.today;
+      function group(title, list, empty) {
+        if (!list.length && !empty) return;
+        var c = el('div', { class: 'card' }, [el('h3', { text: title })]);
+        if (!list.length) c.appendChild(el('div', { class: 'empty', text: empty }));
+        list.forEach(function (m) { c.appendChild(meetingRow(m)); });
+        box.appendChild(c);
+      }
+      var is = function (st) { return d.meetings.filter(function (m) { return m.status === st; }); };
+      var soon = is('Booked').filter(function (m) { return m.start.slice(0, 10) >= now; }).sort(function (a, b) { return a.start < b.start ? -1 : 1; });
+      var rest = d.meetings.filter(function (m) { return m.status === 'Cancelled' || m.status === 'Declined' || (m.status === 'Booked' && m.start.slice(0, 10) < now); });
+      group('People asking to meet with you', is('Requested'));
+      group('Finding a time', is('Waiting for answers'));
+      group('Coming up', soon, 'No meetings booked yet.');
+      box.appendChild(bookingCard(d));
+      if (rest.length) box.appendChild(el('div', { class: 'card' }, [el('details', { class: 'more', style: 'margin:0;border:0;padding:0' }, [el('summary', { text: 'Past and cancelled' })].concat(rest.slice(0, 40).map(meetingRow)))]));
+    }).catch(function (e) { clear(box); fail(e); });
+  }
+
+  /** "Let people outside book time with you" */
+  function bookingCard(d) {
+    var b = d.booking, on = b && b.active === 'Yes';
+    var form = el('form', { hidden: true, novalidate: true });
+    var open = el('button', { class: 'secondary', type: 'button', id: 'bookingSetup', text: b ? 'Change settings' : 'Set up my link', onclick: function () { form.hidden = !form.hidden; } });
+    var v = b || {};
+    var active = check('My booking link is on', b ? on : true);
+    var approve = check('Ask me before a time is booked (recommended)', v.approve !== 'No');
+    var meet = check('Add a Google Meet video link', v.meet === 'Yes');
+    var length = el('select', {}, options(LENGTHS.map(function (n) { return [n, lengthText(n)]; }), v.length || 30));
+    var days = weekdayPicker(b ? v.weekdays.split(',').map(Number) : [1, 2, 3, 4]);
+    var a = hourSelect(v.dayStart || '09:00'), z = hourSelect(v.dayEnd || '17:00');
+    var notice1 = el('select', {}, options([[2, '2 hours'], [24, '1 day'], [48, '2 days'], [72, '3 days'], [168, '1 week']], v.noticeHours || 24));
+    var ahead = el('select', {}, options([[14, '2 weeks'], [30, '30 days'], [60, '60 days']], v.daysAhead || 30));
+    var loc = el('input', { value: v.location || '', placeholder: 'Church office, or a phone call' });
+    var intro = el('textarea', { rows: 2 }); intro.value = v.intro || '';
+    var rem = reminderPicker(d.smsReady, v.remindVia || 'both', b ? v.reminders.split(',').map(Number) : [1440, 60]);
+    var save = el('button', { class: 'primary', type: 'submit', text: 'Save' });
+    [el('div', { class: 'opts q' }, [active.node, approve.node, meet.node]),
+      el('div', { class: 'cols' }, [field('How long', length), field('Earliest', a), field('Latest', z)]),
+      el('div', { class: 'q' }, [el('span', { class: 'qt', text: 'Days you meet with people' }), days.node]),
+      el('div', { class: 'cols' }, [field('Notice you need', notice1), field('How far ahead', ahead)]),
+      field('Where', loc), field('Message at the top of the page (optional)', intro), rem.node, el('div', { class: 'actions' }, [save])
+    ].forEach(function (n) { form.appendChild(n); });
+    form.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var o = { active: active.input.checked, approve: approve.input.checked, meet: meet.input.checked, length: length.value, weekdays: days.value(), dayStart: a.value, dayEnd: z.value,
+        noticeHours: notice1.value, daysAhead: ahead.value, location: loc.value, intro: intro.value };
+      rem.read(o);
+      var done = busy(save);
+      api('apiSaveBooking', o).then(function () { done(); show('meetings'); notice('Your booking link is saved.'); }).catch(function (e) { done(); fail(e); });
+    });
+    return el('div', { class: 'card' }, [
+      el('div', { class: 'card-head' }, [el('h3', { text: 'Your booking link' }), b ? el('span', { class: 'tag ' + (on ? 'ok' : ''), text: on ? 'On' : 'Off' }) : null]),
+      el('p', { class: 'muted', text: 'For anyone who asks to meet with you, inside or outside the church. They see only your open times, never what is on your calendar, and pick one.' }),
+      on ? copyBox(b.link) : null,
+      on ? el('p', {}, [el('a', { href: b.link, target: '_blank', rel: 'noopener', text: 'See what they see' })]) : null,
+      el('div', { class: 'btn-row' }, [open]), form
+    ]);
+  }
+
+  /** Rows of name, email and phone, plus paste-a-list and invite-a-group-again. */
+  function guestEditor(start, groups) {
+    var rows = el('div', { class: 'guests' }), list = [];
+    function add(g) {
+      g = g || {};
+      var r = { name: el('input', { value: g.name || '', placeholder: 'Name', 'aria-label': 'Name' }),
+        email: el('input', { type: 'email', value: g.email || '', placeholder: 'Email', 'aria-label': 'Email' }),
+        phone: el('input', { type: 'tel', value: phoneText(g.phone) || '', placeholder: 'Mobile number', 'aria-label': 'Mobile number' }) };
+      r.node = el('div', { class: 'guest' }, [r.name, r.email, r.phone, el('button', { class: 'secondary small', type: 'button', text: 'Remove', onclick: function () { list.splice(list.indexOf(r), 1); rows.removeChild(r.node); if (!list.length) add(); } })]);
+      list.push(r); rows.appendChild(r.node);
+    }
+    function addAll(gs) {
+      list.slice().forEach(function (r) { if (!r.name.value && !r.email.value && !r.phone.value) { list.splice(list.indexOf(r), 1); rows.removeChild(r.node); } });
+      gs.forEach(add);
+      if (!list.length) add();
+    }
+    var paste = el('textarea', { rows: 4, placeholder: 'Ann Smith, ann@example.com, 412-555-0100\nBob Jones, 412-555-0101', 'aria-label': 'List of people' });
+    var node = el('div', {}, [rows,
+      el('div', { class: 'btn-row' }, [el('button', { class: 'secondary small', type: 'button', text: 'Add another person', onclick: function () { add(); list[list.length - 1].name.focus(); } }),
+        groups && groups.length ? (function () {
+          var s = el('select', { class: 'assign', style: 'max-width:260px', 'aria-label': 'Invite an earlier group' }, [el('option', { value: '', text: 'Invite an earlier group…' })].concat(groups.map(function (g, i) { return el('option', { value: i, text: g.title + ' (' + g.guests.length + ')' }); })));
+          s.addEventListener('change', function () { if (s.value !== '') addAll(groups[+s.value].guests); s.value = ''; });
+          return s;
+        })() : null]),
+      el('details', { class: 'more' }, [el('summary', { text: 'Paste a list' }), el('p', { class: 'muted', text: 'One person per line: name, email, mobile number, in any order.' }), paste,
+        el('div', { class: 'btn-row' }, [el('button', { class: 'secondary small', type: 'button', text: 'Add these people', onclick: function () { addAll(parsePeople(paste.value)); paste.value = ''; } })])])
+    ]);
+    addAll(start || []);
+    return { node: node, value: function () { return list.map(function (r) { return { name: r.name.value, email: r.email.value, phone: r.phone.value }; }).filter(function (g) { return g.name.trim() || g.email.trim() || g.phone.trim(); }); } };
+  }
+  function parsePeople(text) {
+    return text.split(/\n/).map(function (line) {
+      var email = (/[^\s,;<>()]+@[^\s,;<>()]+/.exec(line) || [''])[0];
+      line = line.replace(email, ' ');
+      var phone = (/\+?\(?\d[\d\s().-]{7,}\d/.exec(line) || [''])[0];
+      return { name: line.replace(phone, ' ').replace(/[,;<>\t"]+/g, ' ').replace(/\s+/g, ' ').trim(), email: email, phone: phone };
+    }).filter(function (g) { return g.name || g.email || g.phone; });
+  }
+
+  /** pre: { title, guests, replaces, length } when offering other times to someone who asked. */
+  function newMeeting(pre) {
+    pre = pre || {};
+    show('meeting');
+    var d = S.mtg, box = clear($('#meeting')), me = S.boot.user.email;
+    var picked = [], open = [];
+    var title = el('input', { id: 'mTitle', value: pre.title || '' }), loc = el('input', { placeholder: 'Room, address or phone number' }), notes = el('textarea', { rows: 3 });
+    var length = el('select', {}, options(LENGTHS.map(function (n) { return [n, lengthText(n)]; }), pre.length || 60));
+    var staff = d.staff.slice().sort(function (a, b) { return a.name.localeCompare(b.name); });
+    if (!staff.some(function (p) { return p.email === me; })) staff.unshift({ email: me, name: 'Me' });
+    var host = el('select', { id: 'mHost' }, options(staff.map(function (p) { return [p.email, p.name + (p.email === me ? ' (me)' : '')]; }), me));
+    var team = staff.map(function (p) { var c = check(p.name); c.email = p.email; return c; });
+    function syncTeam() { team.forEach(function (c) { c.node.hidden = c.email === host.value; if (c.node.hidden) c.input.checked = false; }); }
+    function teamValue() { return team.filter(function (c) { return c.input.checked; }).map(function (c) { return c.email; }); }
+
+    var poll = el('input', { type: 'radio', name: 'mMode', value: 'poll', checked: true }), fixed = el('input', { type: 'radio', name: 'mMode', value: 'fixed' });
+    var from = el('input', { type: 'date', value: S.boot.today, min: S.boot.today });
+    var end = parseDate(S.boot.today); end.setDate(end.getDate() + 13);
+    var to = el('input', { type: 'date', value: iso(end), min: S.boot.today });
+    var a = hourSelect('09:00'), z = hourSelect('17:00'), days = weekdayPicker([1, 2, 3, 4, 5]);
+    var find = el('button', { class: 'secondary', type: 'button', id: 'findTimes', text: 'Show open times' });
+    var results = el('div', { id: 'openTimes' }), chosen = el('div', { id: 'chosen' });
+    var otherDay = el('input', { type: 'date', min: S.boot.today, 'aria-label': 'Day' }), otherTime = el('input', { type: 'time', 'aria-label': 'Time' });
+    var auto = check('Book it automatically when everyone has answered and a time works for all of them', true);
+    var hide = check('Hide the guest list, so guests can\'t see who else is invited'), meet = check('Add a Google Meet video link');
+    var rem = reminderPicker(d.smsReady, 'both', [1440, 60]);
+    var guests = guestEditor(pre.guests, d.groups);
+    var send = el('button', { class: 'primary', type: 'submit', id: 'mSend' });
+
+    function draw() {
+      var isPoll = poll.checked;
+      results.querySelectorAll('.chip').forEach(function (c) { var on = picked.indexOf(c.dataset.t) >= 0; c.classList.toggle('on', on); c.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+      clear(chosen);
+      if (picked.length) {
+        chosen.appendChild(el('div', { class: 'qt', text: isPoll ? 'Times you\'re offering' : 'The time' }));
+        picked.sort().forEach(function (t) { chosen.appendChild(el('div', { class: 'picked' }, [el('span', { text: prettyStamp(t) }), el('button', { class: 'link', type: 'button', text: 'Remove', onclick: function () { pick(t); } })])); });
+      }
+      auto.node.hidden = !isPoll;
+      send.textContent = isPoll ? 'Ask people to choose' : 'Send the calendar invite';
+    }
+    function pick(t) {
+      var i = picked.indexOf(t);
+      if (i >= 0) picked.splice(i, 1); else if (fixed.checked) picked = [t]; else picked.push(t);
+      draw();
+    }
+    function reset() { picked = []; open = []; clear(results); draw(); }
+    find.addEventListener('click', function () {
+      var done = busy(find, 'Checking calendars…');
+      api('apiOpenTimes', { host: host.value, team: teamValue(), length: length.value, from: from.value, to: to.value, dayStart: a.value, dayEnd: z.value, weekdays: days.value() }).then(function (r) {
+        done(); clear(results); open = r.times;
+        if (r.unreadable.length) results.appendChild(el('div', { class: 'notice warn', text: 'We can\'t see the calendar for ' + r.unreadable.join(', ') + ', so check these times with them. They can share their free/busy times with the app\'s Google account in Google Calendar.' }));
+        if (!open.length) results.appendChild(el('div', { class: 'empty', text: 'Nothing is open then. Try more days, longer hours or fewer people.' }));
+        results.appendChild(timeGrid(open, function (t) { return picked.indexOf(t) >= 0; }, pick));
+      }).catch(function (e) { done(); clear(results).appendChild(el('div', { class: 'notice err', text: errText(e) })); });
+    });
+    [poll, fixed].forEach(function (r) { r.addEventListener('change', function () { if (fixed.checked) picked = picked.slice(0, 1); draw(); }); });
+    host.addEventListener('change', function () { syncTeam(); reset(); });
+    length.addEventListener('change', reset);
+    team.forEach(function (c) { c.input.addEventListener('change', reset); });
+    syncTeam();
+
+    var form = el('form', { class: 'card', novalidate: true }, [
+      el('h2', { text: pre.replaces ? 'Offer other times' : 'Schedule a meeting' }),
+      el('fieldset', {}, [field('What is it?', title), el('div', { class: 'cols' }, [field('How long', length), field('Host', host, 'We check this person\'s Google Calendar.')]),
+        el('details', { class: 'more q' }, [el('summary', { text: 'Someone else on staff has to be there' }), el('p', { class: 'muted', text: 'We only show times when they are free too, and they get the invite.' }), el('div', { class: 'opts grid' }, team.map(function (c) { return c.node; }))])]),
+      el('fieldset', {}, [el('legend', { text: 'Who to invite' }), el('p', { class: 'section-help', text: 'One person or a whole group, inside or outside the church. Each needs an email or a mobile number. Only add numbers for people who said texting is OK.' }), guests.node]),
+      el('fieldset', {}, [el('legend', { text: 'When' }),
+        el('div', { class: 'opts q' }, [el('label', { class: 'opt' }, [poll, el('span', { text: 'Offer a few times and let people pick what works' })]), el('label', { class: 'opt' }, [fixed, el('span', { text: 'I already know the time. Send the invite now' })])]),
+        el('div', { class: 'cols' }, [field('First day', from), field('Last day', to), field('Earliest', a), field('Latest', z)]),
+        el('div', { class: 'q' }, [el('span', { class: 'qt', text: 'Days' }), days.node]),
+        el('div', { class: 'q' }, [find]), results, chosen,
+        el('details', { class: 'more' }, [el('summary', { text: 'Add a time that isn\'t shown' }), el('div', { class: 'copy' }, [otherDay, otherTime, el('button', { class: 'secondary', type: 'button', text: 'Add', onclick: function () {
+          if (!otherDay.value || !otherTime.value) return;
+          var t = otherDay.value + ' ' + otherTime.value.slice(0, 5);
+          if (picked.indexOf(t) < 0) pick(t);
+        } })])])]),
+      el('fieldset', {}, [el('legend', { text: 'Details' }), field('Where (optional)', loc), field('Notes for everyone (optional)', notes), el('div', { class: 'opts q' }, [auto.node, meet.node, hide.node]), rem.node]),
+      el('div', { class: 'actions' }, [send])
+    ]);
+    form.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var o = { title: title.value, host: host.value, team: teamValue(), length: length.value, location: loc.value, notes: notes.value, meet: meet.input.checked, mode: fixed.checked ? 'fixed' : 'poll',
+        options: picked, guests: guests.value(), autoBook: auto.input.checked, hideGuests: hide.input.checked, replaces: pre.replaces || '' };
+      rem.read(o);
+      var done = busy(send, 'Sending…');
+      api('apiCreateMeeting', o).then(function (r) { done(); openMeeting(r.meetingId, o.mode === 'fixed' ? 'Booked. The calendar invites are on their way.' : 'Sent. You\'ll get an email when everyone has answered.'); })
+        .catch(function (e) { done(); notice(errText(e), 'err'); });
+    });
+    box.appendChild(form);
+    draw();
+  }
+
+  function openMeeting(id, msg) {
+    show('meeting');
+    var box = $('#meeting');
+    spinner(box);
+    api('apiMeeting', id).then(function (m) { renderMeeting(clear(box), m); if (msg) notice(msg); }).catch(function (e) { clear(box); fail(e); });
+  }
+
+  /** Runs an action, then reloads the meeting. */
+  function meetingBtn(cls, label, fn, m, msg) {
+    var b = el('button', { class: cls, type: 'button', text: label });
+    b.addEventListener('click', function () {
+      var done = busy(b);
+      fn().then(function () { done(); openMeeting(m.meetingId, msg); }).catch(function (e) { done(); notice(errText(e), 'err'); });
+    });
+    return b;
+  }
+  function messageModal(title, help, label, run) {
+    var body = openModal(), text = el('textarea', { rows: 3 }), go = el('button', { class: 'primary', type: 'button', text: label });
+    go.addEventListener('click', function () { var done = busy(go); run(text.value).then(function () { done(); closeModal(); }).catch(function (e) { done(); closeModal(); notice(errText(e), 'err'); }); });
+    [el('h2', { text: title }), el('p', { class: 'muted', text: help }), field('Message (optional)', text), el('div', { class: 'actions' }, [go])].forEach(function (n) { body.appendChild(n); });
+  }
+
+  function renderMeeting(box, m) {
+    var asking = m.status === 'Waiting for answers', booked = m.status === 'Booked', requested = m.status === 'Requested';
+    var over = booked && m.start.slice(0, 10) < S.boot.today;
+    var card = el('div', { class: 'card' }, [el('div', { class: 'card-head' }, [el('h2', { text: m.title }), meetingTag(m)])]);
+    var dl = el('dl', { class: 'kv' });
+    [['When', booked || m.start ? prettyStamp(m.start) : requested ? prettyStamp(m.options[0].start) + ' (asked for)' : ''], ['How long', lengthText(m.length)], ['Host', m.hostName],
+      ['Also attending', m.team.map(function (p) { return p.name; }).join(', ')], ['Where', m.location], [m.mode === 'booking' ? 'What it\'s about' : 'Notes', m.notes]
+    ].forEach(function (f) { if (f[1]) { dl.appendChild(el('dt', { text: f[0] })); dl.appendChild(el('dd', { text: f[1] })); } });
+    card.appendChild(dl);
+    if (m.meetLink) card.appendChild(el('p', { style: 'margin-top:12px' }, ['Video link: ', el('a', { href: m.meetLink, target: '_blank', rel: 'noopener', text: m.meetLink })]));
+    box.appendChild(card);
+
+    if (requested) {
+      var g0 = m.guests[0];
+      card.appendChild(el('div', { class: 'btn-row' }, [
+        m.options[0].past ? null : meetingBtn('primary', 'Approve and send the invite', function () { return api('apiAnswerRequest', m.meetingId, true, ''); }, m, 'Approved. The calendar invite is on its way.'),
+        el('button', { class: 'secondary', type: 'button', text: 'Offer other times', onclick: function () { withMeetings(function () { newMeeting({ title: m.title, guests: [{ name: g0.name, email: g0.email, phone: g0.phone }], replaces: m.meetingId, length: m.length }); }); } }),
+        el('button', { class: 'danger', type: 'button', text: 'Decline', onclick: function () {
+          messageModal('Decline this request', 'We\'ll email ' + g0.name + ' to say you can\'t meet then.', 'Decline', function (t) { return api('apiAnswerRequest', m.meetingId, false, t).then(function () { openMeeting(m.meetingId, 'Declined. We let them know.'); }); });
+        } })
+      ]));
+    }
+
+    if (asking) {
+      var times = el('div', { class: 'card' }, [el('h3', { text: 'What works for the group' })]);
+      m.options.forEach(function (o) {
+        var line = [o.yes.length ? 'Yes: ' + o.yes.join(', ') : '', o.maybe.length ? 'If needed: ' + o.maybe.join(', ') : '', o.no.length ? 'Can\'t: ' + o.no.join(', ') : ''].filter(Boolean);
+        times.appendChild(el('div', { class: 'item' }, [
+          el('div', {}, [el('div', { class: 'title', text: prettyStamp(o.start) })].concat(line.length ? line.map(function (t) { return el('div', { class: 'sub', text: t }); }) : [el('div', { class: 'sub', text: 'No answers yet' })])),
+          el('div', { class: 'right' }, [o.best ? el('span', { class: 'tag ok', text: 'Best so far' }) : null, o.past ? el('span', { class: 'due', text: 'Passed' })
+            : meetingBtn(o.best ? 'primary small' : 'secondary small', 'Book this time', function () { return api('apiBookMeeting', m.meetingId, o.start); }, m, 'Booked. The calendar invites are on their way.')])
+        ]));
+      });
+      if (m.autoBook === 'Yes') times.appendChild(el('p', { class: 'muted', style: 'margin:12px 0 0', text: 'This books itself once everyone has answered and a time works for all of them. You can also book one now.' }));
+      box.appendChild(times);
+    }
+
+    var people = el('div', { class: 'card' }, [el('div', { class: 'card-head' }, [el('h3', { text: 'Guests' }),
+      asking && m.answered < m.guests.length ? meetingBtn('secondary small', m.guests.length - m.answered === 1 ? 'Remind the person who hasn\'t answered' : 'Remind the ' + (m.guests.length - m.answered) + ' people who haven\'t answered', function () { return api('apiNudgeGuests', m.meetingId); }, m, 'Reminder sent.') : null])]);
+    var RSVP = { accepted: ['Coming', 'ok'], declined: ['Can\'t come', 'bad'], tentative: ['Maybe', 'attn'], needsAction: ['No reply yet', ''] };
+    m.guests.forEach(function (g) {
+      var st = booked ? RSVP[g.rsvp] : asking ? (g.answered ? ['Answered', 'ok'] : ['No answer yet', '']) : null;
+      people.appendChild(el('div', { class: 'item' }, [
+        el('div', {}, [el('div', { class: 'title', text: g.name }),
+          el('div', { class: 'sub', text: [g.email, phoneText(g.phone), g.phone ? (g.texts === 'Yes' ? 'Texts on' : 'Texts off') : ''].filter(Boolean).join(' · ') }),
+          g.note ? el('div', { class: 'sub', text: 'Note: ' + g.note }) : null,
+          g.problem ? el('div', { class: 'due late', text: g.problem }) : null,
+          asking ? el('a', { href: g.link, target: '_blank', rel: 'noopener', class: 'sub', text: 'Their private link' }) : null]),
+        el('div', { class: 'right' }, [st ? el('span', { class: 'tag ' + st[1], text: st[0] }) : null])
+      ]));
+    });
+    if (asking) {
+      var more = guestEditor();
+      people.appendChild(el('details', { class: 'more' }, [el('summary', { text: 'Invite more people' }), more.node,
+        el('div', { class: 'btn-row' }, [meetingBtn('secondary', 'Send to these people', function () { return api('apiAddGuests', m.meetingId, more.value()); }, m, 'Sent.')])]));
+    }
+    box.appendChild(people);
+
+    var rem = m.reminders ? m.reminders.split(',').map(function (n) { return (REMINDERS.filter(function (r) { return r[0] === +n; })[0] || [0, n + ' minutes before'])[1]; }).join(', ') : '';
+    if ((asking || booked) && !over) {
+      box.appendChild(el('div', { class: 'card' }, [
+        el('p', { class: 'muted', text: rem ? 'Reminders: ' + rem + ', by ' + { both: 'text and email', text: 'text', email: 'email' }[m.remindVia] + '.' + (m.smsReady ? '' : ' Texting is not set up yet, so these go by email.') : 'No reminders are set.' }),
+        booked ? el('p', { class: 'muted', text: 'To change the time, move it in Google Calendar. Reminders follow along.' }) : null,
+        el('div', { class: 'btn-row' }, [m.eventLink ? el('a', { class: 'secondary', href: m.eventLink, target: '_blank', rel: 'noopener', text: 'Open in Google Calendar' }) : null,
+          el('button', { class: 'danger', type: 'button', text: 'Cancel the meeting', onclick: function () {
+            messageModal('Cancel this meeting?', 'Everyone invited will be told.', 'Cancel the meeting', function (t) { return api('apiCancelMeeting', m.meetingId, t).then(function () { openMeeting(m.meetingId, 'Cancelled. We let everyone know.'); }); });
+          } })])
+      ]));
+    }
+  }
+  function withMeetings(fn) { if (S.mtg) fn(); else api('apiMeetings').then(function (d) { S.mtg = d; fn(); }).catch(fail); }
+
+  /* ================= public pages (no sign-in) ================= */
+  function zoneName(tz) {
+    try { return new Intl.DateTimeFormat('en-US', { timeZone: tz, timeZoneName: 'longGeneric' }).formatToParts(new Date()).filter(function (p) { return p.type === 'timeZoneName'; })[0].value; } catch (e) { return tz; }
+  }
+  function openPublic(p) {
+    document.body.classList.add('signed-out');
+    document.querySelectorAll('.view').forEach(function (v) { v.classList.toggle('active', v.id === 'view-guest'); });
+    $('#notice').hidden = true;
+    window.scrollTo(0, 0);
+    var box = $('#guest');
+    spinner(box);
+    (p.m ? rawCall('apiGuestMeeting', [p.m]).then(function (d) { renderGuest(box, p.m, d); }) : rawCall('apiBookingPage', [p.book]).then(function (d) { renderBooking(box, p.book, d); }))
+      .catch(function (e) { clear(box).appendChild(el('div', { class: 'card profile' }, [el('h2', { text: 'This link didn\'t open' }), el('p', { text: errText(e) })])); });
+  }
+  window.openPublicPage = openPublic;
+
+  function textsField(d) {
+    if (!d.smsReady) return { node: null, read: function () {} };
+    var on = check(d.phoneEnd ? 'Text me about this meeting at the number ending in ' + d.phoneEnd : 'Text me about this meeting', d.texts);
+    var phone = el('input', { type: 'tel', autocomplete: 'tel', placeholder: '412-555-0100' });
+    return {
+      node: el('div', {}, [field(d.phoneEnd ? 'Use a different mobile number (optional)' : 'Mobile number (optional)', phone), el('div', { class: 'q' }, [on.node, el('div', { class: 'qh', style: 'margin-top:6px', text: 'You\'ll get a few texts about this meeting only. Message and data rates may apply. Reply STOP any time.' })])]),
+      read: function (o) { o.phone = phone.value; o.texts = on.input.checked; if (phone.value.trim() && !on.input.checked) throw new Error('Tick "Text me about this meeting" to get texts at that number, or clear the number.'); }
+    };
+  }
+  /** A submit handler that shows progress and errors beside the button. */
+  function onSubmit(form, btn, msg, run) {
+    form.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      msg.textContent = '';
+      var done = busy(btn, 'Sending…');
+      new Promise(function (r) { r(run()); }).then(done).catch(function (e) { done(); msg.textContent = errText(e); });
+    });
+  }
+
+  function renderGuest(box, token, d, thanks) {
+    clear(box);
+    var form = el('form', { class: 'card public', novalidate: true });
+    var asking = d.status === 'Waiting for answers', booked = d.status === 'Booked';
+    if (thanks) form.appendChild(el('div', { class: 'notice ok', text: booked ? 'It\'s booked!' + (d.hasEmail ? ' Look for the calendar invite in your email.' : '') : asking ? 'Thanks! ' + d.hostName + ' will confirm the time. You can come back to this link to change your answers.' : 'Saved.' }));
+    form.appendChild(el('h2', { text: d.title }));
+    form.appendChild(el('p', { class: 'muted', text: 'With ' + d.hostName + ' · ' + lengthText(d.length) + (d.location ? ' · ' + d.location : '') }));
+    if (d.notes) form.appendChild(el('p', { style: 'white-space:pre-wrap', text: d.notes }));
+    if (d.status === 'Cancelled' || d.status === 'Declined') { form.appendChild(el('div', { class: 'notice warn', text: 'This meeting has been cancelled.' })); box.appendChild(form); return; }
+    var answers = {}, note = el('textarea', { rows: 2 });
+    note.value = d.note || '';
+    if (booked) {
+      form.appendChild(el('div', { class: 'next q' }, [el('h3', { text: prettyStamp(d.start) }), el('p', { text: zoneName(d.timeZone) }), d.meetLink ? el('p', {}, [el('a', { href: d.meetLink, target: '_blank', rel: 'noopener', text: 'Join the video call' })]) : null]));
+    } else if (asking) {
+      if (!d.options.length) { form.appendChild(el('div', { class: 'notice warn', text: 'All of these times have passed. Ask ' + d.hostName + ' for new ones.' })); box.appendChild(form); return; }
+      form.appendChild(el('p', {}, [el('b', { text: 'Hi ' + first(d.name) + ', which times work for you?' }), ' Choose as many as you can. Times are ' + zoneName(d.timeZone) + '.']));
+      d.options.forEach(function (o) {
+        answers[o.start] = o.mine;
+        var seg = el('div', { class: 'seg', role: 'group', 'aria-label': prettyStamp(o.start) }, [['yes', 'Yes'], ['maybe', 'If needed'], ['no', 'No']].map(function (c) {
+          var b = el('button', { type: 'button', text: c[1], class: o.mine === c[0] ? 'on' : '', 'aria-pressed': o.mine === c[0] ? 'true' : 'false' });
+          b.addEventListener('click', function () {
+            answers[o.start] = c[0];
+            seg.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+          });
+          return b;
+        }));
+        form.appendChild(el('div', { class: 'item' }, [el('div', {}, [el('div', { class: 'title', text: prettyStamp(o.start) }), o.canMakeIt ? el('div', { class: 'sub', text: plural(o.canMakeIt, 'person', 'people') + ' can make it' }) : null]), el('div', { class: 'right' }, [seg])]));
+      });
+      form.appendChild(el('p', { class: 'muted', style: 'margin-top:10px', text: 'Anything you leave blank counts as No.' }));
+      form.appendChild(field('Note for ' + first(d.hostName) + ' (optional)', note));
+    }
+    var texts = textsField(d);
+    if (texts.node) form.appendChild(texts.node);
+    if (asking || texts.node) {
+      var btn = el('button', { class: 'primary', type: 'submit', text: asking ? (d.answered ? 'Update my answers' : 'Send my answers') : 'Save' }), msg = el('span', { class: 'due late', role: 'alert' });
+      form.appendChild(el('div', { class: 'actions' }, [btn, msg]));
+      onSubmit(form, btn, msg, function () {
+        var o = { answers: answers, note: note.value, texts: d.texts };
+        texts.read(o);
+        if (asking && !Object.keys(answers).some(function (k) { return answers[k]; })) throw new Error('Choose Yes, If needed or No for at least one time.');
+        return rawCall('apiGuestAnswer', [token, o]).then(function (r) { renderGuest(box, token, r, true); window.scrollTo(0, 0); });
+      });
+    }
+    box.appendChild(form);
+  }
+
+  function renderBooking(box, slug, d) {
+    clear(box);
+    var chosen = '', form = el('form', { class: 'card public', novalidate: true });
+    var name = el('input', { autocomplete: 'name', id: 'bName' }), email = el('input', { type: 'email', autocomplete: 'email', id: 'bEmail' }), reason = el('textarea', { rows: 3, id: 'bReason' });
+    var texts = textsField({ smsReady: d.smsReady, texts: false });
+    var btn = el('button', { class: 'primary', type: 'submit', text: d.approve ? 'Request this time' : 'Book this time' }), msg = el('span', { class: 'due late', role: 'alert' });
+    var picked = el('h3', {}), details = el('fieldset', { hidden: true }, [picked, field('Your name', name), field('Your email', email), field('What would you like to talk about?', reason), texts.node, el('div', { class: 'actions' }, [btn, msg])]);
+    var days = {}, order = [];
+    d.times.forEach(function (t) { var k = t.slice(0, 10); if (!days[k]) { days[k] = []; order.push(k); } days[k].push(t); });
+    var grid = el('div', {}), shown = 5;
+    function pick(t) {
+      chosen = t; draw();
+      picked.textContent = prettyStamp(t);
+      details.hidden = false;
+      details.scrollIntoView({ block: 'start' });
+    }
+    function draw() {
+      var times = order.slice(0, shown).reduce(function (a, k) { return a.concat(days[k]); }, []);
+      clear(grid).appendChild(timeGrid(times, function (t) { return t === chosen; }, pick));
+      if (order.length > shown) grid.appendChild(el('button', { class: 'link', type: 'button', text: 'Show more days', onclick: function () { shown += 5; draw(); } }));
+    }
+    [el('h2', { text: 'Meet with ' + d.hostName }), el('p', { class: 'muted', text: [lengthText(d.length), d.location, d.meet ? 'Google Meet video call' : ''].filter(Boolean).join(' · ') }),
+      d.intro ? el('p', { style: 'white-space:pre-wrap', text: d.intro }) : null,
+      order.length ? el('p', { text: 'Choose a time. Times are ' + zoneName(d.timeZone) + '.' }) : el('div', { class: 'empty', text: 'There are no open times right now. Please check back soon.' }), grid, details
+    ].forEach(function (n) { if (n) form.appendChild(n); });
+    if (order.length) draw();
+    onSubmit(form, btn, msg, function () {
+      var o = { start: chosen, name: name.value, email: email.value, reason: reason.value };
+      texts.read(o);
+      return rawCall('apiBookingRequest', [slug, o]).then(function (r) {
+        clear(box).appendChild(el('div', { class: 'card public' }, [el('h2', { text: r.booked ? 'You\'re booked' : 'Request sent' }), el('p', {}, [el('b', { text: prettyStamp(r.start) })]),
+          el('p', { text: r.booked ? 'Look for the calendar invite in your email.' : d.hostName + ' will confirm the time. When it\'s confirmed, you\'ll get a calendar invite by email.' })]));
+        window.scrollTo(0, 0);
+      });
+    });
+    box.appendChild(form);
+  }
+})();
+</script>
+</body>
+</html>

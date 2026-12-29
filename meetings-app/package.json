@@ -1,0 +1,10 @@
+{
+  "name": "calvary-meetings",
+  "private": true,
+  "description": "Group scheduling, calendar invites and reminders (Google Apps Script web app)",
+  "scripts": {
+    "test": "node scripts/bundle.js && node --test tests/*.test.js",
+    "bundle": "node scripts/bundle.js",
+    "demo": "node scripts/bundle.js && node scripts/demo.js"
+  }
+}

@@ -1,0 +1,46 @@
+# Calvary Meetings
+
+A scheduling app for groups, like Doodle, Calendly and G-Reminders in one. It runs in your own Google account and is separate from the Communications app: its own project, link, data file and sign-in list.
+
+## What it does
+
+Only the person who made a meeting and its host can see it. Guests never need an account.
+
+- **Find a time for a group.** Pick a host (and any staff who have to be there). The app reads their Google Calendar free/busy times and shows what's open. Choose up to 12 times and add guests by name, email or mobile number. Each guest gets a private link and marks *Yes*, *If needed* or *No*. It works for people outside the church.
+- **Book it.** You pick the time, or the app books the first one that works for everybody. Google Calendar sends everyone the invite.
+- **Set time.** If you already know the time, the invite goes straight to one person or a group.
+- **Your booking link.** For people who ask to meet with you. They see only your open times, pick one, and say what it's about. By default nothing is booked until you approve it.
+- **Reminders** go by text, email or both, from 1 week to 30 minutes before. They run every 10 minutes, so one can arrive up to 10 minutes late. If you move or delete the event in Google Calendar, reminders follow along.
+
+**Other people's calendars.** The app reads calendars as the Google account that owns it. If it says it can't see someone's calendar, that person shares it with that account in Google Calendar (*Settings → Share with specific people → See only free/busy*). With *Make changes to events*, invites come from their own calendar. Otherwise they come from the app's account and the host is invited too.
+
+## Text messages
+
+Google can't send texts, so the app uses [Twilio](https://www.twilio.com), a paid service that charges per text plus a monthly fee for the number. Until it's set up, everything goes by email.
+
+1. Create a Twilio account and get a number that can send texts. US carriers require the number to be registered first (A2P 10DLC for a local number, or toll-free verification). Twilio walks you through it, and approval can take days or weeks.
+2. In Apps Script, open ⚙ *Project Settings → Script properties* and add `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and `TWILIO_FROM` (the number, like `+14125550100`, or a Messaging Service ID). Keep the token private: don't put it in the app's settings, an email or this repository.
+
+Only text people who agreed to it. Twilio handles STOP replies, and the app then turns texts off for that guest on that meeting.
+
+## Setup (about 15 minutes)
+
+Use the Google account whose calendar and email the app should use.
+
+1. Go to [script.google.com](https://script.google.com), choose **New project**, and name it *Calvary Meetings*. Don't paste this into the Communications app's project.
+2. Copy in the 3 files from `dist/`:
+   - **`Code.gs`**: replace everything in the editor's `Code.gs`.
+   - **`Index.html`**: click **+ → HTML**, name it `Index`, and paste.
+   - **`appsscript.json`**: in ⚙ *Project Settings*, turn on **Show "appsscript.json" manifest file in editor**, then replace its contents. This also turns on the Calendar service.
+3. Save. Choose **`setup`** in the function dropdown, click **Run**, and approve the permissions. This creates the data file, makes you an admin, and turns on reminders.
+4. Choose **Deploy → New deployment → Web app**. Set *Execute as* to **Me** and *Who has access* to **Anyone**. Guests need *Anyone* to open their links.
+5. Open the app's link and sign in with your email. Under **Settings**, add anyone who should schedule meetings. Staff at your church's email domain can already sign in.
+
+After a code change, run `npm run bundle`, paste the `dist/` files again, then **Deploy → Manage deployments → Edit → New version** to keep the same link.
+
+## Development
+
+```bash
+npm test       # rebuilds dist/ and runs the tests against stand-ins for Google and Twilio
+npm run demo   # builds demo/index.html, the app running in the browser with sample data
+```

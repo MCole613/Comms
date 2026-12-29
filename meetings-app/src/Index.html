@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <style>
+    :root {
+      --brand: <?= brand.headerColor ?>;
+      --accent: <?= brand.accent ?>;
+    }
+  </style>
+  <?!= include('Styles'); ?>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><?= brand.headerText ?></div>
+    <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="tabs">Menu</button>
+    <nav class="tabs" id="tabs" aria-label="Main">
+      <button class="tab active" data-view="meetings" type="button">Meetings</button>
+      <button class="tab" data-view="admin" data-role="admin" type="button" hidden>Settings</button>
+    </nav>
+    <div class="who">
+      <span id="who"></span>
+      <button class="link-ink" id="signOut" type="button">Sign out</button>
+    </div>
+  </header>
+
+  <main>
+    <div id="notice" class="notice" role="status" hidden></div>
+    <section class="view" id="view-login"><div id="login"></div></section>
+    <section class="view active" id="view-meetings"><div id="meetings"><div class="spinner">Loading…</div></div></section>
+    <section class="view" id="view-meeting"><button class="secondary small back" id="meetingBack" type="button">Back to meetings</button><div id="meeting"></div></section>
+    <section class="view" id="view-guest"><div id="guest"></div></section>
+    <section class="view" id="view-admin"><div id="admin"></div></section>
+  </main>
+
+  <div class="modal" id="modal" hidden>
+    <div class="modal-box card" role="dialog" aria-modal="true">
+      <button class="secondary small modal-x" id="modalClose" type="button">Close</button>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <?!= include('App'); ?>
+</body>
+</html>
