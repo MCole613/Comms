@@ -291,6 +291,20 @@
       el('div', { style: 'overflow-x:auto' }, [el('table', { class: 'people' }, [
         el('thead', {}, [el('tr', {}, ['Name', 'Email', 'Role', 'Can sign in', ''].map(function (h) { return el('th', { text: h }); }))]), tbody])])
     ]));
+    // Whose calendar is connected
+    var staffBtn = el('button', { class: 'secondary', type: 'button', id: 'staffCalendars', text: 'Check staff calendars' }), staffList = el('div');
+    staffBtn.addEventListener('click', function () {
+      var done = busy(staffBtn, 'Checking…');
+      api('apiStaffCalendars').then(function (list) {
+        done(); clear(staffList);
+        list.forEach(function (p) {
+          var s = { full: ['Connected', 'ok'], read: ['Busy times only', 'attn'], none: ['Not connected', ''], unknown: ['Couldn\'t check', ''] }[p.access];
+          staffList.appendChild(el('div', { class: 'item' }, [el('div', {}, [el('b', { text: p.name }), el('div', { class: 'sub', text: p.email })]), el('span', { class: 'tag ' + s[1], text: s[0] })]));
+        });
+      }).catch(function (e) { done(); fail(e); });
+    });
+    box.appendChild(el('div', { class: 'card' }, [el('h2', { text: 'Staff calendars' }),
+      el('p', { class: 'muted', text: 'Each person uses their own calendar. After they sign in, the app shows them how to connect it. Check here to see who still needs to.' }), staffBtn, staffList]));
     // Texting
     var to = el('input', { type: 'tel', id: 'testNumber', placeholder: '412-555-0100', 'aria-label': 'Mobile number' }), testBtn = el('button', { class: 'secondary', type: 'button', id: 'testText', text: 'Send a test text' });
     testBtn.addEventListener('click', function () {
@@ -446,6 +460,33 @@
     ]);
   }
 
+  /** Shown until this person's own calendar is connected. */
+  function calendarCard(box, again) {
+    var KEY = 'calvaryMeetingsBusyOnly', hush = false;
+    try { hush = localStorage.getItem(KEY) === '1'; } catch (e) { /* ask again next time */ }
+    return api('apiMyCalendar').then(function (c) {
+      clear(box);
+      if (c.access === 'full') { if (again) notice('Your calendar is connected.'); return; }
+      if (c.access === 'read' && hush && !again) return;
+      var test = el('button', { class: 'primary', type: 'button', id: 'calendarCheck', text: 'Check my calendar' });
+      test.addEventListener('click', function () {
+        var done = busy(test, 'Checking…');
+        calendarCard(box, true).then(done, function (e) { done(); fail(e); });
+      });
+      box.appendChild(el('div', { class: 'card' }, [
+        el('h2', { text: c.access === 'read' ? 'Finish connecting your calendar' : 'Connect your calendar' }),
+        el('p', { text: c.access === 'read' ? 'The app can see when you\'re busy, but can\'t add meetings to your calendar. Until it can, your invites come from ' + c.account + '.' : 'The app can\'t see when you\'re busy yet, so it can\'t find your open times.' }),
+        el('ol', { class: 'howto' }, [
+          el('li', {}, ['On a computer, open ', el('a', { href: 'https://calendar.google.com/calendar/r/settings', target: '_blank', rel: 'noopener', text: 'your Google Calendar settings' }), '. On the left, under "Settings for my calendars", choose your name.']),
+          el('li', {}, ['Under "Share with specific people", add ', el('b', { text: c.account }), '.']),
+          el('li', {}, ['Choose "Make changes to events", then Send.'])]),
+        el('p', { class: 'muted', text: 'This lets that account see and change events on your calendar. To share less, choose "See only free/busy".' }),
+        el('div', { class: 'actions' }, [test, c.access === 'read' ? el('button', { class: 'secondary', type: 'button', text: 'Busy times only is fine', onclick: function () { try { localStorage.setItem(KEY, '1'); } catch (e) { /* asks again */ } clear(box); } }) : null])
+      ]));
+      if (again) notice(c.access === 'read' ? 'The app can see your busy times, but can\'t add meetings yet.' : 'Not connected yet. New sharing can take a few minutes to show up.', 'warn');
+    }).catch(function (e) { if (again) throw e; }); // never in the way of the meetings list
+  }
+
   function loadMeetings() {
     var box = $('#meetings');
     spinner(box);
@@ -470,8 +511,10 @@
       }
       box.appendChild(el('div', { class: 'page-head' }, [el('h1', { text: 'Meetings' })]));
       if (!d.smsReady && S.boot.user.isAdmin) box.appendChild(el('div', { class: 'notice info', text: 'Text messages are not set up yet, so everything goes by email. The setup steps are in the README, under "Text messages".' }));
-      box.appendChild(bar); box.appendChild(list);
+      var cal = el('div', { id: 'calendarCard' });
+      box.appendChild(cal); box.appendChild(bar); box.appendChild(list);
       draw();
+      calendarCard(cal);
     }).catch(function (e) { clear(box); fail(e); });
   }
 

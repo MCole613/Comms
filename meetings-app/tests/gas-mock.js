@@ -102,6 +102,7 @@ function makeGoogleCalendar() {
     Freebusy: { query: (q) => ({ calendars: Object.fromEntries(q.items.map(({ id }) => [id, g.hidden.includes(id) ? { errors: [{ reason: 'notFound' }], busy: [] }
       : { busy: (g.busy[id] || []).filter(b => new Date(b.end) > new Date(q.timeMin) && new Date(b.start) < new Date(q.timeMax)) }])) }) },
     Events: {
+      list(id) { if (g.hidden.includes(id) || g.readOnly.includes(id)) throw new Error('Not Found'); return { accessRole: 'owner', items: [] }; },
       insert(ev, calendarId, opts) {
         if (g.failInsert) throw new Error(g.failInsert);
         if (g.readOnly.includes(calendarId)) throw new Error('API call to calendar.events.insert failed with error: Not Found');

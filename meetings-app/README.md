@@ -13,7 +13,7 @@ Only the person who made a meeting and its host can see it. Guests never need an
 - **Mobile numbers.** For each booking link or group poll, choose whether guests' mobile number is *Required*, *Optional* or not asked for. Guests tick a separate box to get texts, because US carriers expect that choice to be the guest's own. Anyone who doesn't tick it is reminded by email.
 - **Reminders** go by text, email or both, from 1 week to 30 minutes before. The default is 24 hours before. They run every 10 minutes, so one can arrive up to 10 minutes late. If you move or delete the event in Google Calendar, reminders follow along.
 
-**Other people's calendars.** The app reads calendars as the Google account that owns it. If it says it can't see someone's calendar, that person shares it with that account in Google Calendar (*Settings → Share with specific people → See only free/busy*). With *Make changes to events*, invites come from their own calendar. Otherwise they come from the app's account and the host is invited too.
+**Other people's calendars.** Each person uses their own calendar. After signing in, the app shows them how to share it with the app's account, and admins can see who has done so under **Settings → Staff calendars**. The app reads calendars as the Google account that owns it. If it says it can't see someone's calendar, that person shares it with that account in Google Calendar (*Settings → Share with specific people → See only free/busy*). With *Make changes to events*, invites come from their own calendar. Otherwise they come from the app's account and the host is invited too.
 
 ## Text messages
 

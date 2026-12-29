@@ -320,3 +320,21 @@ test('a 24-hour reminder fits in one text', () => {
   g.__texts.length = 0; g.__setNow(at(5, 10)); g.sendMeetingReminders();
   assert.ok(g.__texts[0].Body.length < 140, 'leaves room for the header');
 });
+
+test('each person sees whether their own calendar is connected; admins see everyone', () => {
+  const g = app();
+  assert.deepEqual({ ...g.__call('apiMyCalendar') }, { access: 'full', account: ADMIN });
+  g.__gcal.readOnly.push(PASTOR);
+  assert.equal(g.__call('apiStaffCalendars').find(p => p.email === PASTOR).access, 'read');
+  g.__gcal.hidden.push(PASTOR);
+  g.__setUser(PASTOR);
+  assert.equal(g.__call('apiMyCalendar').access, 'none');
+  assert.throws(() => g.__call('apiStaffCalendars'), /admin/i);
+});
+
+test('meetings a staff member hosts go on their own calendar', () => {
+  const g = app();
+  g.__setUser(PASTOR);
+  g.__call('apiCreateMeeting', { ...POLL, mode: 'fixed', options: [T1] });
+  assert.equal(events(g)[0].calendarId, PASTOR);
+});

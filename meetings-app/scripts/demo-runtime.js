@@ -127,6 +127,7 @@
       return { calendars: out };
     } },
     Events: {
+      list: function (id) { if (/^pastor@/.test(id)) throw new Error('Not Found'); return { accessRole: 'owner' }; },
       insert: function (ev, cal) {
         ev = JSON.parse(JSON.stringify(ev)); ev.id = 'g' + (++geventN); ev.cal = cal; ev.status = 'confirmed'; ev.htmlLink = 'https://calendar.google.com/';
         if (ev.conferenceData) ev.hangoutLink = 'https://meet.google.com/demo-link';

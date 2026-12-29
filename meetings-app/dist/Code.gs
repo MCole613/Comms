@@ -559,6 +559,29 @@ function busyTimes_(emails, from, to) {
   return out;
 }
 
+/** What the app can do with someone's calendar: 'full' (read and add), 'read' (busy times only) or 'none'. */
+function calendarAccess_(email) {
+  try {
+    var role = Calendar.Events.list(email, { maxResults: 1 }).accessRole;
+    if (role === 'owner' || role === 'writer') return 'full';
+  } catch (e) { /* not shared for editing: see whether busy times show */ }
+  var now = new Date();
+  return busyTimes_([email], now, new Date(now.getTime() + 86400000)).unreadable.length ? 'none' : 'read';
+}
+function apiMyCalendar() {
+  var user = currentUser_();
+  return { access: calendarAccess_(user.email), account: lc_(Session.getEffectiveUser().getEmail()) };
+}
+/** For admins: whose calendar is connected. */
+function apiStaffCalendars() {
+  assertAdmin_(currentUser_());
+  return readPeople_().map(function (p) {
+    var access;
+    try { access = calendarAccess_(p.email); } catch (e) { access = 'unknown'; }
+    return { name: p.name || p.email, email: p.email, access: access };
+  });
+}
+
 function isFree_(start, length, busy) {
   var s = toDate_(start).getTime(), e = s + length * 60000;
   return !busy.some(function (b) { return b[0] < e && b[1] > s; });
@@ -1432,6 +1455,7 @@ function apiMap_() {
   return {
     apiBootstrap: apiBootstrap, apiSetMyProfile: apiSetMyProfile, apiSignOut: apiSignOut,
     apiAdminData: apiAdminData, apiSaveSettings: apiSaveSettings, apiSavePerson: apiSavePerson, apiTestText: apiTestText,
+    apiMyCalendar: apiMyCalendar, apiStaffCalendars: apiStaffCalendars,
     apiMeetings: apiMeetings, apiMeeting: apiMeeting, apiOpenTimes: apiOpenTimes, apiCreateMeeting: apiCreateMeeting,
     apiAddGuests: apiAddGuests, apiNudgeGuests: apiNudgeGuests, apiBookMeeting: apiBookMeeting, apiAnswerRequest: apiAnswerRequest,
     apiCancelMeeting: apiCancelMeeting, apiSaveBooking: apiSaveBooking

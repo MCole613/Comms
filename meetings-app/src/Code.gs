@@ -110,6 +110,7 @@ function apiMap_() {
   return {
     apiBootstrap: apiBootstrap, apiSetMyProfile: apiSetMyProfile, apiSignOut: apiSignOut,
     apiAdminData: apiAdminData, apiSaveSettings: apiSaveSettings, apiSavePerson: apiSavePerson, apiTestText: apiTestText,
+    apiMyCalendar: apiMyCalendar, apiStaffCalendars: apiStaffCalendars,
     apiMeetings: apiMeetings, apiMeeting: apiMeeting, apiOpenTimes: apiOpenTimes, apiCreateMeeting: apiCreateMeeting,
     apiAddGuests: apiAddGuests, apiNudgeGuests: apiNudgeGuests, apiBookMeeting: apiBookMeeting, apiAnswerRequest: apiAnswerRequest,
     apiCancelMeeting: apiCancelMeeting, apiSaveBooking: apiSaveBooking
