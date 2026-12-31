@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Psalter Library</title>
+<meta name="claude:search" content="A Bible study workspace for the Book of Psalms in church history, in the manner of Logos Bible Software. Read a psalm in ten editions beside dated commentary from the church fathers, browse a timeline from David to today, find books and online resources, look up writers, search everything, and keep highlights and notes. Deep blue and white with a gold illuminated initial.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Literata:opsz,wght@7..72,400;7..72,600&family=Noto+Serif+Hebrew:wght@400&display=swap">
+<link rel="stylesheet" href="app.css"></head><body>
+<claude-header id="top">
+  <a class="brand" href="#home">Psalter Library</a>
+  <form id="jump" role="search"><input id="jumpbox" type="search" placeholder="Psalm 23:4, or any word" aria-label="Go to a psalm or search" autocomplete="off"><button>Go</button></form>
+</claude-header>
+<nav id="rail" aria-label="Main"></nav>
+<main id="view" tabindex="-1"><p class="wait">Opening the Psalter…</p></main>
+<div id="toast" role="status"></div>
+<script src="content.js"></script><script src="app.js"></script>
+</body></html>
