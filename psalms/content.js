@@ -380,7 +380,7 @@ const BOOKS = [
 ["delitzsch","Biblical Commentary on the Psalms","Franz Delitzsch","1859 to 1860","revival","Commentary","Detailed work on the Hebrew text, with a long introduction."],
 ["neale","A Commentary on the Psalms from Primitive and Mediaeval Writers","J. M. Neale and R. F. Littledale","1860 to 1874","revival","Commentary","The best route in English into medieval reading and liturgical use.",[["StudyLight","https://www.studylight.org/commentaries/eng/nlp.html"],["Volume 1, PDF","https://biblicalstudies.org.uk/book_commentary-psalms_neale.html"]]],
 ["perowne","The Book of Psalms","J. J. Stewart Perowne","1864 to 1868","revival","Commentary","A new translation with careful introductions and notes."],
-["spurgeon","The Treasury of David","Charles Haddon Spurgeon","1869 to 1885","revival","Commentary","Exposition, quotations and sermon ideas for every verse. If you own one older commentary on the Psalms, this is the usual choice.",[G(79723),K("spurgeon/treasury1.html"),["Sacred Texts, psalm by psalm","https://www.sacred-texts.com/bib/cmt/tod/int000.htm"]]],
+["spurgeon","The Treasury of David","Charles Spurgeon","1869 to 1885","revival","Commentary","Exposition, quotations and sermon ideas for every verse. If you own one older commentary on the Psalms, this is the usual choice.",[G(79723),K("spurgeon/treasury1.html"),["Sacred Texts, psalm by psalm","https://www.sacred-texts.com/bib/cmt/tod/int000.htm"]]],
 ["maclaren","The Psalms, in The Expositor's Bible","Alexander Maclaren","1893 to 1894","revival","Commentary","Three volumes by one of the finest preachers of the 19th century.",[G(42445).with(0,"Volume 1"),G(42488).with(0,"Volume 2"),G(44027).with(0,"Volume 3")]],
 ["whitham","The Christian Use of the Psalter","A. R. Whitham","1908","modern","Guide","Lectures on praying the whole Psalter in public worship.",[G(33492)]],
 ["kirkpatrick","The Book of Psalms","A. F. Kirkpatrick","1891 to 1901","revival","Commentary","The Cambridge Bible volume. Concise, and still useful on wording."],
@@ -404,6 +404,10 @@ const BOOKS = [
 
 // Short introductions to the most quoted writers.
 const BIOS = {
+"John Calvin":"Reformer and pastor at Geneva. He preached and lectured on the Psalms for years, and called them “an anatomy of all the parts of the soul.”",
+"Charles Spurgeon":"Baptist preacher in London. He worked on The Treasury of David for some twenty years. Psalms 1 to 26 are here in full; History and use links to the rest.",
+"Alexander Maclaren":"Baptist preacher in Manchester, known for clear and vivid exposition. His notes treat each psalm as a whole.",
+"Isaac Watts":"English pastor and hymn writer. His version of the Psalms puts David's words into the language of the New Testament.",
 "Augustine of Hippo":"Bishop in North Africa. He preached or dictated on every psalm, hearing in them the voice of the whole Christ, head and body.",
 "Theodoret of Cyrus":"Bishop near Antioch in Syria. He wrote a clear, brief commentary on the entire Psalter.",
 "Jerome":"Bible translator and monk at Bethlehem. He produced three Latin versions of the Psalms and preached on them to his community.",

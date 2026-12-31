@@ -87,8 +87,8 @@ function Home() {
   <div class="row"><a class="btn main" href="#psalm-${last || 1}">${last ? "Continue at Psalm " + last : "Start with Psalm 1"}</a><a class="btn" href="#history">Scroll the history</a><a class="btn" href="#library">Find books</a></div></div></div>
   <div class="pad in two"><section><h2>Today's psalms, day ${day}</h2><p class="soft">The prayer book's monthly round: the whole Psalter every 30 days.</p><div><b>Morning</b><div class="row">${span(PLAN[day * 2 - 2])}</div></div><div><b>Evening</b><div class="row">${span(PLAN[day * 2 - 1])}</div></div></section>
   <section><h2>Good places to begin</h2><ul class="list"><li><a href="#library-marcellinus">Athanasius on which psalm to pray when</a></li><li><a href="#psalm-22">Psalm 22, the psalm of the cross</a></li><li><a href="#psalm-46">Psalm 46, from Luther's hymn to the Scottish Psalter</a></li><li><a href="#writer-augustine-of-hippo">Augustine, who preached on every psalm</a></li></ul></section></div>
-  <div class="pad in stack" style="padding-top:0"><h2>Psalm ${top[0][1]} drew the most comment from the church’s early writers</h2><div class="bars" role="img" aria-label="Number of excerpts on each psalm">${tot.slice(1).map((c, i) => `<a href="#psalm-${i + 1}" tabindex="-1" class="${top.some(t => t[1] === i + 1) ? "top" : ""}" style="height:${c / max * 100}%" title="Psalm ${i + 1}: ${c} excerpts"></a>`).join("")}</div><div class="axis"><span>Psalm 1</span><span>50</span><span>100</span><span>150</span></div>
-  <p class="soft">${sum.toLocaleString()} excerpts from ${Object.keys(people).length} writers and early church documents are in this library. The five highest are Psalms ${top.map(t => `${t[1]} (${t[0]})`).join(", ")}.</p></div>`;
+  <div class="pad in stack" style="padding-top:0"><h2>Psalm ${top[0][1]} drew the most comment in this library</h2><div class="bars" role="img" aria-label="Number of excerpts on each psalm">${tot.slice(1).map((c, i) => `<a href="#psalm-${i + 1}" tabindex="-1" class="${top.some(t => t[1] === i + 1) ? "top" : ""}" style="height:${c / max * 100}%" title="Psalm ${i + 1}: ${c} excerpts"></a>`).join("")}</div><div class="axis"><span>Psalm 1</span><span>50</span><span>100</span><span>150</span></div>
+  <p class="soft">${sum.toLocaleString()} excerpts from ${Object.keys(people).length} writers and early church documents, from Clement of Rome to Alexander Maclaren, are in this library. The five highest are Psalms ${top.map(t => `${t[1]} (${t[0]})`).join(", ")}.</p></div>`;
 }
 
 /* ---------- list of psalms ---------- */
@@ -178,7 +178,7 @@ async function Study() {
     const at = v ? all.filter(e => e.a <= v && e.z >= v) : all, whos = {}; at.forEach(e => whos[e.p] = (whos[e.p] || 0) + 1);
     if (W.who && !whos[W.who]) W.who = "";
     const inSpan = e => !W.when || (e.y >= SPANS[W.when][1] && e.y <= SPANS[W.when][2]);
-    const L = at.filter(e => (!W.who || e.p === W.who) && inSpan(e)); if (W.sort === "date") L.sort((a, b) => a.y - b.y);
+    const L = at.filter(e => (!W.who || e.p === W.who) && inSpan(e)); if (v) L.sort((a, b) => (a.z - a.a) - (b.z - b.a) || a.y - b.y); if (W.sort === "date") L.sort((a, b) => a.y - b.y);
     box.innerHTML = `<div class="stack"><h2>${place}: ${L.length} ${L.length === 1 ? "excerpt" : "excerpts"}</h2>${v ? '<div><button class="lk" id="allv">Show the whole psalm</button></div>' : '<p class="soft">Select a verse to see only what was said about it.</p>'}<div class="row">
     <select id="who" aria-label="Writer"><option value="">All writers</option>${Object.entries(whos).sort((a, b) => b[1] - a[1]).map(([p, c]) => `<option value="${esc(p)}" ${p === W.who ? "selected" : ""}>${esc(nm(p))} (${c})</option>`).join("")}</select>
     <select id="when" aria-label="Period"><option value="">All dates</option>${Object.entries(SPANS).map(([k, s]) => `<option value="${k}" ${k === W.when ? "selected" : ""}>${s[0]}</option>`).join("")}</select>
@@ -237,7 +237,7 @@ function bookRow(b, hit) {
   return `<article class="bk ${hit ? "hit" : ""}" id="book-${b[0]}"><div><b>${b[3]}</b><br><span class="soft">${b[5]}</span></div><div><h3>${b[1]}</h3><p class="soft">${b[2]}</p><p>${b[6]}</p><div class="row" style="gap:6px 18px;margin-top:8px">${b[7] ? `<b>Read online:</b> ${bookLinks(b)}` : ""}<span class="soft">Find a copy:</span> ${link("https://www.google.com/search?tbm=bks&q=" + q, "Google Books")} ${link("https://search.worldcat.org/search?q=" + q, "Libraries near you")} ${b[4] === "modern" ? "" : link("https://archive.org/search?query=" + q, "Internet Archive")}</div></div><div><button class="btn" data-shelf="${b[0]}" aria-pressed="${!!on}">${on ? "On my shelf" : "Add to shelf"}</button></div></article>`;
 }
 const shelfWire = redraw => view.querySelectorAll("[data-shelf]").forEach(x => x.onclick = () => { const id = "shelf-" + x.dataset.shelf, on = !val(id); put(id, on ? 1 : null); x.textContent = on ? "On my shelf" : "Add to shelf"; x.setAttribute("aria-pressed", on); if (redraw) redraw() });
-const libTabs = c => `<div class="row"><a class="chip" href="#library" ${c === 1 ? 'aria-current="page"' : ""}>Books</a><a class="chip" href="#writers" ${c === 2 ? 'aria-current="page"' : ""}>Early and medieval writers</a></div>`;
+const libTabs = c => `<div class="row"><a class="chip" href="#library" ${c === 1 ? 'aria-current="page"' : ""}>Books</a><a class="chip" href="#writers" ${c === 2 ? 'aria-current="page"' : ""}>Writers</a></div>`;
 function Library(id) {
   drawNav("library"); if (id) L.q = L.kind = L.era = L.only = "";
   view.innerHTML = `<div class="pad in stack"><h1>Books and resources</h1>${libTabs(1)}<div class="row"><input id="lq" class="field" style="flex:1 1 220px" type="search" placeholder="Title, author or subject" aria-label="Filter books" value="${esc(L.q)}">
@@ -250,7 +250,7 @@ function Library(id) {
 }
 function Writers() {
   drawNav("library"); const P = Object.entries(people).sort((a, b) => b[1].n - a[1].n), m = P[0][1].n;
-  view.innerHTML = `<div class="pad in stack"><h1>Early and medieval writers on the Psalms</h1>${libTabs(2)}<p>Each name opens the psalms that writer comments on. Dates are the collection's, and often mark a writer's death.</p><div><div class="wr soft small"><span>Writer</span><span>Date</span><span>Excerpts</span></div>${P.map(([p, d]) => `<a class="wr" href="#writer-${slug(p)}"><b>${esc(nm(p))}</b><span class="soft">${yr(d.y)}</span><span>${d.n}<i style="width:${d.n / m * 100}%"></i></span></a>`).join("")}</div></div>`;
+  view.innerHTML = `<div class="pad in stack"><h1>Writers on the Psalms</h1>${libTabs(2)}<p>Each name opens the psalms that writer comments on. Dates are the collection's, and often mark a writer's death.</p><div><div class="wr soft small"><span>Writer</span><span>Date</span><span>Excerpts</span></div>${P.map(([p, d]) => `<a class="wr" href="#writer-${slug(p)}"><b>${esc(nm(p))}</b><span class="soft">${yr(d.y)}</span><span>${d.n}<i style="width:${d.n / m * 100}%"></i></span></a>`).join("")}</div></div>`;
 }
 function Writer(s) {
   drawNav("library"); const p = Object.keys(people).find(k => slug(k) === s); if (!p) return Writers(); const d = people[p], m = Math.max(...Object.values(d.ps)), key = nm(p).split(" ")[0], B = BOOKS.filter(b => b[2] === p || b[2] === nm(p));

@@ -1,5 +1,5 @@
 """Rebuild psalms/data from two public source collections.
-usage: python3 -I build_data.py <bible_databases clone> <commentaries-database clone>
+usage: python3 -I build_data.py <bible_databases clone> <commentaries-database clone> [folder of later commentaries as text]
 """
 import json, re, sys, tomllib, collections, pathlib
 B, C = map(pathlib.Path, sys.argv[1:3])
@@ -100,6 +100,73 @@ for d in sorted(p for p in C.iterdir() if p.is_dir() and (p / "metadata.toml").e
             n += 1; ps[ch] += 1
     if n: people[d.name] = dict(n=n, y=m.get("default_year"), c=m.get("father_category", ""), w=m.get("wiki", ""),
                                k=1 if m.get("condemned_by_council") else 0, ps=dict(sorted(ps.items())))
+# ---------- later commentaries, from plain-text files ----------
+ROMAN = lambda r: sum(v if v >= w else -v for v, w in zip(*(lambda x: (x, x[1:] + [0]))([dict(I=1, V=5, X=10, L=50, C=100)[c] for c in r])))
+flat = lambda p: re.sub(r"\s+", " ", p).strip()
+def add(name, ch, a, z, q, y, t, u):
+    q = q.strip()
+    if len(q) < 25: return
+    last = len(KJV[ch - 1]); a = min(max(a, 1), last); z = max(a, min(z, last)) if z != 999 else 999
+    chap[ch].append(dict(a=a, z=z, p=name, x="", y=y, q=q, t=t, u=u))
+    P = people.setdefault(name, dict(n=0, y=y, c="Reformation & Modern", w="https://en.wikipedia.org/wiki/" + name.replace(" ", "_"), k=0, ps={}))
+    P["n"] += 1; P["ps"][ch] = P["ps"].get(ch, 0) + 1
+def by_verse(paras, first, last_v):
+    """group paragraphs under the verse number that opens them; numbers may only move forward"""
+    out = [[first, first, []]]
+    for p in paras:
+        m = re.match(r"_?(?:Verses? )?(\d{1,3})(?:\s?(?:[-–,&]|and)\s?(\d{1,3}))?\.\s", p)
+        if m and out[-1][0] <= int(m[1]) <= last_v:
+            v, w = int(m[1]), int(m[2] or m[1])
+            if v > out[-1][0] or not out[-1][2]: out.append([v, max(v, min(w, last_v)), []])
+        out[-1][2].append(p)
+    out = [o for o in out if o[2]]
+    for o, nx in zip(out, out[1:] + [[last_v + 1]]): o[1] = max(o[1], nx[0] - 1)   # a comment runs until the next one starts
+    return [(a, z, "\n\n".join(ps)) for a, z, ps in out]
+
+if len(sys.argv) > 3:
+    S = pathlib.Path(sys.argv[3]); read = lambda f: (S / f).read_text(encoding="utf8", errors="replace").replace("\r", "")
+    for vol, f in enumerate(("08", "09", "10", "11", "12"), 1):
+        blocks = re.split(r"\n\s*_{20,}\s*\n", read(f"ca{f}.txt"))
+        body = "\n\f\n".join(b for b in blocks if not re.match(r"\s*\[\d+\] ", b))
+        parts = re.split(r"\n {3}Psalms? (\d+):(\d+)(?:-(\d+))?[ .]*\n", body)
+        for i in range(1, len(parts), 4):
+            ch, a, z, txt = int(parts[i]), int(parts[i + 1]), int(parts[i + 2] or parts[i + 1]), parts[i + 3]
+            txt = re.split(r"\f|\n {3}PSALM \d+", txt)[0].strip("\n")   # stop before footnotes and indexes
+            two = re.split(r"\n\s*\n\s*\n", txt, maxsplit=1)      # printed text of the verses, then the comment
+            txt = re.sub(r"\s?\[\d+\]", "", two[1] if len(two) > 1 else txt)
+            for v, w, q in by_verse([flat(p) for p in re.split(r"\n\s*\n", txt) if p.strip()], a, z):
+                add("John Calvin", ch, v, w, q, 1557, f"Commentary on the Psalms, volume {vol}", f"https://www.ccel.org/ccel/calvin/calcom{f}.html")
+    for vol, num in enumerate((42445, 42488, 44027), 1):
+        t = re.split(r"\*\*\* (?:START|END) OF.*", read(f"ma{num}.txt"))[1]
+        parts = re.split(r"\n {20,}PSALM +([IVXLC]+)\.?(?:\[\d\])? *\n", t)
+        for i in range(1, len(parts), 2):
+            ch, txt = ROMAN(parts[i]), re.split(r"\n *(?:FOOTNOTES?:|Transcriber)", parts[i + 1])[0]
+            ps = [p for p in re.split(r"\n\s*\n", txt) if p.strip() and not p.startswith("  ") and not re.match(r"\s*\d+  ", p)]   # indented lines are his translation
+            q = re.sub(r"\[\w{1,2}\]", "", "\n\n".join(flat(p) for p in ps)).replace("_", "")
+            if 1 <= ch <= 150 and len(q) > 60: add("Alexander Maclaren", ch, 1, 999, q, 1893, f"The Expositor's Bible: The Psalms, volume {vol}", f"https://www.gutenberg.org/ebooks/{num}")
+    parts = re.split(r"\n {20,}PSALM ([IVXL]+)\. *\n", read("sp.txt"))
+    for i in range(1, len(parts), 2):
+        ch = ROMAN(parts[i]); m = re.search(r"\n +EXPOSITION\.\s*\n(.*?)\n +EXPLANATORY NOTES", parts[i + 1], re.S)
+        if not m or ch > 26: continue
+        # indented verses mark which part of the psalm the comment after them is on
+        a, z, hold, src = 1, len(KJV[ch - 1]), [], "The Treasury of David, volume 1"
+        def flush(z):
+            for v, w, q in by_verse(hold, a, z): add("Charles Spurgeon", ch, v, w, re.sub(r"\[\w{1,2}\]", "", q.replace("_", "")), 1869, src, "https://www.gutenberg.org/ebooks/79723")
+        paras = [p.strip("\n") for p in re.split(r"\n\s*\n", m[1]) if p.strip()]
+        fresh = True
+        for i, p in enumerate(paras):
+            g = re.match(r" {4}\s*(\d+)\D", p)
+            if p.startswith("    ") and (g or i == 0):
+                if g and not fresh: flush(max(a, int(g[1]) - 1)); hold = []; a = int(g[1]); fresh = True
+            else: hold.append("\n".join(l.strip() for l in p.split("\n")) if p.startswith("    ") else flat(p)); fresh = False
+        flush(z)
+    t = re.split(r"\*\*\* (?:START|END) OF.*", read("watts.txt"))[1]
+    parts = re.split(r"\nPsalm (\d+)(?::(\d+))?\.?([^\n]*)\n", t)
+    for i in range(1, len(parts), 4):
+        ch, body = int(parts[i]), parts[i + 3].strip("\n")
+        if 1 <= ch <= 150 and re.search(r"^1 ", body, re.M):
+            add("Isaac Watts", ch, 1, 999, re.sub(r"\n{3,}", "\n\n", body), 1719, "The Psalms of David Imitated", "https://www.gutenberg.org/ebooks/13166")
+
 for g in range(30):  # five psalms to a file
     dump(f"c/{g}.json", {ch: sorted(chap[ch], key=lambda e: (e["a"], e["z"], int(e["y"] or 9999))) for ch in range(g * 5 + 1, g * 5 + 6)})
 dump("people.json", people)
